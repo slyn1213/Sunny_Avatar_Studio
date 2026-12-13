@@ -1,0 +1,8 @@
+numpy==1.26.4
+scipy==1.17.1
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+transformers==4.56.2
+safetensors==0.8.0
+jax==0.4.38
+jaxlib==0.4.38

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunny Avatar Studio</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="studio.css"><script src="studio.js" defer></script></head>
+<body>
+<header><div class="shell head">
+<a href="/" class="brand"><img alt="" src="mark.svg"><span>Sunny<small>AVATAR STUDIO</small></span></a>
+<nav><button id="edit" aria-current="page"><i data-icon="edit"></i>创作台</button><button id="library"><i data-icon="grid"></i>作品库</button></nav>
+<button id="settings" class="settings" aria-label="本机配置"><span class="dot"></span><span id="sys">检查中</span><i data-icon="tune"></i></button>
+</div></header>
+<main class="shell">
+<section id="desk">
+<div class="bar">
+<div class="author"><button id="person" aria-label="切换人物"><img alt="" id="avatar" src="mark.svg" hidden><span id="pname">选择人物</span><i data-icon="down"></i></button><button class="plain" id="add"><i data-icon="plus"></i>新建人物</button></div>
+<div class="actions"><button class="plain" id="fresh"><i data-icon="new"></i>新建口播</button><a id="download" hidden download="Sunny.mp4"><i data-icon="save"></i>导出视频</a></div>
+</div>
+<div class="workspace">
+<div class="stage">
+<div id="screen">
+<video id="video" playsinline preload="metadata"></video>
+<div class="empty" id="empty" hidden><svg viewBox="0 0 480 320" fill="none" aria-hidden="true"><defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#eccc92"/><stop offset="1" stop-color="#b9934e" stop-opacity=".16"/></linearGradient></defs><circle cx="240" cy="147" r="105" fill="url(#light)"/><g stroke="#edcb8b" opacity=".55"><circle cx="240" cy="147" r="119"/><path d="M85 147h310M240 9v35"/></g><path d="M0 190q60-46 180 4t300-30v156H0" fill="#285347"/><path d="M0 181q60 53 179 24t301 27v88H0" fill="#163e32"/><path d="M240 81c-40 0-47 45-31 75 15 28 1 30-20 36-35 10-54 42-55 65h212c-1-23-20-55-55-65-21-6-35-8-20-36 16-30 9-75-31-75" fill="#112f26"/></svg><button id="first" class="gold"><i data-icon="plus"></i>导入人物视频</button></div>
+<div class="hud" hidden id="hud"><button aria-label="播放" id="play"><i data-icon="play"></i></button><time id="time">00:00</time><input aria-label="播放进度" type="range" id="scrub" min="0" max="1000" value="0"><time id="length"></time><button id="full" aria-label="全屏"><i data-icon="full"></i></button></div>
+<span id="format" hidden></span>
+</div>
+<div id="scenes"></div>
+</div>
+<div class="editor">
+<div class="row"><label for="script">口播稿</label><button id="import" class="plain"><i data-icon="upload"></i>导入文本</button><input type="file" id="txt" accept="text/plain,.txt" hidden></div>
+<textarea id="script" maxlength="120" placeholder="写下这次想说的话…" spellcheck="false"></textarea>
+<div class="row foot"><span id="counter"></span><button id="clear" class="plain">清空</button></div>
+<div class="row soundTitle"><h2>配音</h2><button class="plain" id="reference"><i data-icon="ear"></i>听原声</button></div>
+<div class="sound"><button id="listen" aria-label="播放配音"><i data-icon="play"></i></button><canvas id="wave" width="900" height="128" aria-label="声音波形"></canvas><time id="seconds">—</time></div>
+<div class="row controls"><button id="speak"><i data-icon="wave"></i>生成配音</button><button id="render" class="primary"><i data-icon="camera"></i>生成视频</button></div>
+<div id="message" role="status"></div>
+</div>
+</div></section>
+<section hidden id="works"><div class="bar"><h1>作品库</h1><button id="new" class="plain"><i data-icon="plus"></i>新建口播</button></div><div id="items"></div></section>
+</main>
+<dialog id="modal"><form method="dialog" class="row"><h2 id="title"></h2><button aria-label="关闭" class="plain"><i data-icon="x"></i></button></form>
+<div id="select"></div><div id="setup"></div>
+<form id="create" hidden>
+<label>名字<input required maxlength="24" name="name" placeholder="人物名称"></label>
+<label>竖屏原声录像 · 9:16 · 45 秒以上<input required type="file" name="file" accept="video/mp4,video/quicktime"></label>
+<label>取音起点（秒）<input name="offset" type="number" min="0" max="82" step="0.1" value="0"></label>
+<p>前 90 秒用于建档。第 10 至 25 秒用来出镜，请选正脸清晰、没有切镜和配乐的本人录像。</p>
+<button class="primary">创建人物</button></form>
+<div id="transcribe" hidden><audio controls id="sample"></audio><label>原声逐字稿<textarea id="words" rows="3" maxlength="250" placeholder="按录音原话填写，包括语气词"></textarea></label><button class="primary" id="confirm">保存并生成配音</button></div>
+</dialog><audio id="audio"></audio>
+</body></html>

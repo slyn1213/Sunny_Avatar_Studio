@@ -1,0 +1,17 @@
+*
+!/.gitignore
+!/*.py
+!/*.cmd
+!/LICENSE
+!/README.md
+!/engine/
+!/engine/*.py
+!/tests/
+!/tests/*.py
+!/requirements/
+!/requirements/*.txt
+!/web/
+!/web/index.html
+!/web/mark.svg
+!/web/studio.js
+!/web/studio.css
