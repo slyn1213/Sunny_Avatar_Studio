@@ -3,7 +3,10 @@ from pathlib import Path
 import hashlib, json, os, re, secrets, shutil, subprocess as sp, sys, threading, time, wave
 
 ROOT=Path(__file__).resolve().parent
-DATA=Path(os.environ.get('SUNNY_STUDIO_HOME',Path(os.getenv('LOCALAPPDATA',Path.home()))/'Sunny_Avatar_Studio')).resolve()
+# Public launches never discover a legacy workspace or its environment variable.
+PUBLIC=(Path(os.getenv('LOCALAPPDATA',Path.home()))/'Sunny_Avatar_Studio_Community').resolve()
+DATA=Path(os.environ.get('SAS_EXPLICIT_HOME',PUBLIC)).resolve()
+WORKSPACE=hashlib.sha256(os.path.normcase(str(DATA)).encode('utf8')).hexdigest()[:24]
 CFG=DATA/'settings.json'
 JOBS=DATA/'jobs'
 PEOPLE=DATA/'people'
@@ -17,6 +20,9 @@ if not CFG.exists():
     env=DATA/'runtime'
     write(CFG,dict(python=str(env/'face/Scripts/python.exe'),tts_python=str(env/'voice/Scripts/python.exe'),qwen=str(base/'tts/Qwen3-TTS-12Hz-1.7B-Base'),encoder=str(base/'audio_encoders/wav2vec2-chinese-base_fp16.safetensors')))
 cfg=read(CFG)
+if DATA==PUBLIC:
+    for key_name in ('existing','artist','scene','scene_python'):
+        cfg.pop(key_name,None)
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def audio_time(p):
@@ -33,7 +39,7 @@ def profile(k):
 def profiles():
     result=[]
     if cfg.get('existing') and (profile('host')/'model/atlas/camera.json').is_file():
-        result.append(dict(id='host',name=cfg.get('artist','Sunny'),studio=bool(cfg.get('scene') and Path(cfg['scene']).is_file())))
+        result.append(dict(id='host',name=cfg.get('artist','我的人物'),studio=bool(cfg.get('scene') and Path(cfg['scene']).is_file())))
     for f in sorted(PEOPLE.glob('*/person.json'),reverse=True):
         result.append(dict(id=f.parent.name,name=read(f)['name'],studio=False))
     return result
@@ -187,4 +193,4 @@ def state():
             t['step']=f.read_text('utf8')if f.is_file()else '准备素材'
         people=profiles()
         for x in people:x['hasText']=(profile(x['id'])/'text/ref.txt').exists()
-        return dict(task=t,people=people,jobs=history(),checks=diagnostics())
+        return dict(workspace=WORKSPACE,task=t,people=people,jobs=history(),checks=diagnostics())

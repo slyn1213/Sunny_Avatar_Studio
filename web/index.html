@@ -4,21 +4,60 @@
 <title>Sunny Avatar Studio</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="studio.css"><script src="studio.js" defer></script></head>
 <body>
 <header><div class="shell head">
-<a href="/" class="brand"><img alt="" src="mark.svg"><span>Sunny<small>AVATAR STUDIO</small></span></a>
-<nav><button id="edit" aria-current="page"><i data-icon="edit"></i>创作台</button><button id="library"><i data-icon="grid"></i>作品库</button></nav>
-<button id="settings" class="settings" aria-label="本机配置"><span class="dot"></span><span id="sys">检查中</span><i data-icon="tune"></i></button>
+<a href="/" class="brand"><img alt="" src="mark.svg"><span>Sunny <b>Avatar Studio</b></span></a>
+<nav><button id="edit" aria-current="page">创作台</button><button id="library">作品库</button></nav>
+<button id="settings" class="settings" aria-label="设置" title="设置"><span id="sys">设置</span><i data-icon="tune"></i></button>
 </div></header>
 <main class="shell">
-<section id="desk">
+<section id="welcome" hidden>
+<div class="intro">
+<svg class="art" viewBox="0 0 460 250" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="paper" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#f8faff"/><stop offset="1" stop-color="#e6ebf6"/></linearGradient>
+<linearGradient id="ink" x2=".25" y2="1"><stop stop-color="#91d5ff"/><stop offset=".55" stop-color="#4a9eff"/><stop offset="1" stop-color="#3065f8"/></linearGradient>
+<linearGradient id="ice" x2=".54" y2="1"><stop stop-color="#ebf8ff"/><stop offset="1" stop-color="#96c6ff"/></linearGradient>
+<linearGradient id="sound" x2="1" y2=".3"><stop stop-color="#a48aff"/><stop offset=".8" stop-color="#725efe"/><stop offset="1" stop-color="#5250ed"/></linearGradient>
+<radialGradient id="fog" cx=".18" cy=".06" r="1.1"><stop stop-color="#fafeff"/><stop offset="1" stop-color="#edf5ff" stop-opacity=".75"/></radialGradient>
+<linearGradient id="face" x1=".4" y1=".04" x2=".5" y2="1"><stop stop-color="#f7fdff"/><stop offset="1" stop-color="#b4d9ff"/></linearGradient>
+<filter id="tile" x="-.6" y="-.55" width="2.2" height="2.3"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#253b79" flood-opacity=".13"/><feDropShadow dx="0" dy="2" stdDeviation="1.4" flood-color="#102c65" flood-opacity=".08"/></filter>
+<filter id="depth" x="-.6" y="-.55" width="2.2" height="2.3"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#102c87" flood-opacity=".22"/></filter>
+<clipPath id="frame"><rect x="154" y="34" width="152" height="174" rx="32"/></clipPath>
+</defs>
+<g transform="rotate(-16 132 137)" filter="url(#tile)">
+<rect x="71" y="65" width="119" height="144" rx="24" fill="url(#paper)" stroke="white" stroke-width="2"/>
+<path d="M94 97h37m-37 20h71m-71 15h62m-62 15h68m-68 15h45" stroke="#c6d1e5" stroke-width="6" stroke-linecap="round"/>
+<path d="M94 97h32" stroke="#739af2" stroke-width="7" stroke-linecap="round"/>
+</g>
+<g transform="rotate(16 328 137)" filter="url(#tile)">
+<rect x="270" y="65" width="119" height="144" rx="24" fill="url(#paper)" stroke="white" stroke-width="2"/>
+<path d="M290 128v18m7-27v36m7-29v22m7-37v52m7-39v26m7-20v14m7-30v46m7-57v68m7-51v34m7-29v24m7-32v40m7-30v20m7-14v8" stroke="url(#sound)" stroke-width="4.3" stroke-linecap="round"/>
+</g>
+<g filter="url(#tile)"><rect x="151" y="31" width="158" height="180" rx="35" fill="url(#ice)" stroke="white" stroke-width="2"/>
+<g clip-path="url(#frame)">
+<rect x="154" y="34" width="152" height="174" fill="url(#ink)"/>
+<ellipse cx="167" cy="-2" rx="196" ry="93" transform="rotate(-32 167 -2)" fill="url(#fog)" opacity=".28"/>
+<path d="M150 181Q267 171 312 71v150H150" fill="#bddaff" opacity=".18"/>
+<circle cx="230" cy="97" r="33" fill="url(#face)" stroke="white" stroke-opacity=".73" filter="url(#depth)"/>
+<path d="M162 217c0-42 28-75 68-75s68 33 68 75" fill="url(#face)" stroke="white" stroke-opacity=".68" stroke-width="2" filter="url(#depth)"/>
+</g></g>
+</svg>
+<h1>创建你的数字人</h1>
+<p>选择或拖入一段带原声的竖屏视频。</p>
+<button id="first" class="primary"><i data-icon="plus"></i>选择视频</button>
+<small>MP4 或 MOV　·　9:16　·　至少 45 秒</small>
+<div id="welcomeStatus" role="status"></div>
+</div>
+</section>
+
+<section id="desk" hidden>
 <div class="bar">
-<div class="author"><button id="person" aria-label="切换人物"><img alt="" id="avatar" src="mark.svg" hidden><span id="pname">选择人物</span><i data-icon="down"></i></button><button class="plain" id="add"><i data-icon="plus"></i>新建人物</button></div>
-<div class="actions"><button class="plain" id="fresh"><i data-icon="new"></i>新建口播</button><a id="download" hidden download="Sunny.mp4"><i data-icon="save"></i>导出视频</a></div>
+<div class="author"><button id="person" aria-label="切换人物"><img alt="" id="avatar" src="mark.svg" hidden><span id="pname">选择人物</span><i data-icon="down"></i></button><button class="plain" id="add"><i data-icon="plus"></i>添加人物</button></div>
+<div class="actions"><button class="plain" id="fresh" aria-label="新建口播"><i data-icon="new"></i>新建口播</button><a id="download" hidden download="Sunny.mp4"><i data-icon="save"></i>导出视频</a></div>
 </div>
 <div class="workspace">
 <div class="stage">
 <div id="screen">
 <video id="video" playsinline preload="metadata"></video>
-<div class="empty" id="empty" hidden><svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true"><defs><linearGradient id="light" x2="0" y2="1"><stop stop-color="#eccc92"/><stop offset="1" stop-color="#b9934e" stop-opacity=".16"/></linearGradient></defs><circle cx="240" cy="147" r="105" fill="url(#light)"/><g stroke="#edcb8b" opacity=".55"><circle cx="240" cy="147" r="119"/><path d="M85 147h310M240 9v35"/></g><path d="M0 190q60-46 180 4t300-30v156H0" fill="#285347"/><path d="M0 181q60 53 179 24t301 27v88H0" fill="#163e32"/><path d="M240 81c-40 0-47 45-31 75 15 28 1 30-20 36-35 10-54 42-55 65h212c-1-23-20-55-55-65-21-6-35-8-20-36 16-30 9-75-31-75" fill="#112f26"/></svg><button id="first" class="gold"><i data-icon="plus"></i>导入人物视频</button></div>
 <div class="hud" hidden id="hud"><button aria-label="播放" id="play"><i data-icon="play"></i></button><time id="time">00:00</time><input aria-label="播放进度" type="range" id="scrub" min="0" max="1000" value="0"><time id="length"></time><button id="full" aria-label="全屏"><i data-icon="full"></i></button></div>
 <span id="format" hidden></span>
 </div>
@@ -36,14 +75,15 @@
 </div></section>
 <section hidden id="works"><div class="bar"><h1>作品库</h1><button id="new" class="plain"><i data-icon="plus"></i>新建口播</button></div><div id="items"></div></section>
 </main>
-<dialog id="modal"><form method="dialog" class="row"><h2 id="title"></h2><button aria-label="关闭" class="plain"><i data-icon="x"></i></button></form>
+<dialog id="modal" aria-labelledby="title"><form method="dialog" class="row"><h2 id="title"></h2><button aria-label="关闭" class="plain"><i data-icon="x"></i></button></form>
 <div id="select"></div><div id="setup"></div>
 <form id="create" hidden>
-<label>名字<input required maxlength="24" name="name" placeholder="人物名称"></label>
-<label>竖屏原声录像 · 9:16 · 45 秒以上<input required type="file" name="file" accept="video/mp4,video/quicktime"></label>
-<label>取音起点（秒）<input name="offset" type="number" min="0" max="82" step="0.1" value="0"></label>
-<p>请选清晰的本人正脸原片，避开字幕、配乐和切镜。前 90 秒用于建档，第 10 至 25 秒用来出镜。</p>
-<button class="primary">创建人物</button></form>
+<div class="source"><video id="clip" muted playsinline preload="metadata" controls hidden></video><div class="clipInfo"><strong id="filename"></strong><p id="details"></p><button type="button" id="replace">更换视频</button></div></div>
+<input required type="file" id="pick" name="file" accept=".mp4,.mov,video/mp4,video/quicktime" hidden>
+<label>人物名称<input required maxlength="24" name="name" placeholder="输入名字"></label>
+<label>从第几秒提取原声<input name="offset" type="number" min="0" max="82" step="0.1" value="0"></label>
+<p id="clipHelp">选取连续 7 秒清晰原声。第 10 至 25 秒用于出镜，请避开字幕、配乐和切镜。</p>
+<button class="primary" id="train">创建数字人</button></form>
 <div id="transcribe" hidden><audio controls id="sample"></audio><label>原声逐字稿<textarea id="words" rows="3" maxlength="250" placeholder="按录音原话填写，包括语气词"></textarea></label><button class="primary" id="confirm">保存并生成配音</button></div>
 </dialog><audio id="audio"></audio>
 </body></html>

@@ -3,6 +3,15 @@ import argparse, json, mimetypes, os, re, sys, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+if __name__=='__main__':
+    cli=argparse.ArgumentParser()
+    cli.add_argument('--port',type=int,default=8765)
+    cli.add_argument('--no-open',action='store_true')
+    cli.add_argument('--data-dir',type=Path)
+    args=cli.parse_args()
+    os.environ.pop('SAS_EXPLICIT_HOME',None)
+    if args.data_dir:
+        os.environ['SAS_EXPLICIT_HOME']=str(args.data_dir.resolve())
 import studio as db
 
 class Handler(BaseHTTPRequestHandler):
@@ -50,6 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         m=re.fullmatch(r'/media/(host|\d{14}-[a-f0-9]{8})/(poster|reference|studio|voice|video)',path)
         if not m:raise ValueError()
         k,what=m.groups()
+        if k=='host' and not db.cfg.get('existing'):raise ValueError()
         if what=='studio' and k=='host':return db.DATA/'studio.jpg'
         if what=='poster':return db.DATA/'host.jpg' if k=='host' else db.profile(k)/'poster.jpg'
         if what=='reference':return db.profile(k)/'out/ref.wav'
@@ -81,14 +91,14 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(block);start+=len(block)
         except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
 if __name__=='__main__':
-    cli=argparse.ArgumentParser();cli.add_argument('--port',type=int,default=8764);cli.add_argument('--no-open',action='store_true')
-    args=cli.parse_args();url=f'http://127.0.0.1:{args.port}/'
+    url=f'http://127.0.0.1:{args.port}/'
     try:server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
     except OSError:
         import urllib.request
         if not args.no_open:
             try:
-                with urllib.request.urlopen(url+'api/state',timeout=2) as f:ok='people' in json.load(f)
+                with urllib.request.urlopen(url+'api/state',timeout=2) as f:
+                    ok=json.load(f).get('workspace')==db.WORKSPACE
                 if ok:webbrowser.open(url);sys.exit()
             except Exception:pass
         raise

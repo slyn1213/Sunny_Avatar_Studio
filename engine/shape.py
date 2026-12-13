@@ -1,4 +1,4 @@
-"""Train Sunny's subject-specific Mandarin speech to lip-and-jaw geometry on episode-disjoint data."""
+"""Fit speaker-specific lip and jaw geometry from Mandarin speech."""
 import argparse
 import hashlib
 import json

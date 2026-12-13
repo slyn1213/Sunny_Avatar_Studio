@@ -11,6 +11,7 @@ def main():
     for tool in ('ffmpeg','ffprobe'):
         if not shutil.which(tool):
             raise SystemExit(f'请先将 {tool} 加到 PATH。')
+    os.environ.pop('SAS_EXPLICIT_HOME',None)
     from studio import DATA,CFG
     settings=json.loads(CFG.read_text('utf-8-sig'))
     specs={

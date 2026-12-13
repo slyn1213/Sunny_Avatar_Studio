@@ -3,7 +3,7 @@ import json, os, tempfile, threading, unittest, urllib.request as net, urllib.er
 from pathlib import Path
 
 temp = tempfile.TemporaryDirectory()
-os.environ['SUNNY_STUDIO_HOME'] = temp.name
+os.environ['SAS_EXPLICIT_HOME'] = temp.name
 import app
 import studio
 
@@ -33,6 +33,20 @@ class LocalTest(unittest.TestCase):
         with self.request('') as r:
             self.assertIn(b'Sunny Avatar Studio',r.read())
 
+    def test_default_does_not_open_legacy_library(self):
+        import subprocess,sys
+        with tempfile.TemporaryDirectory() as root:
+            legacy=Path(root)/'Sunny_Avatar_Studio'
+            legacy.mkdir()
+            (legacy/'settings.json').write_text('this must never be read','utf8')
+            env=dict(os.environ,LOCALAPPDATA=root,SUNNY_STUDIO_HOME=str(legacy))
+            env.pop('SAS_EXPLICIT_HOME',None)
+            code=("import studio; assert studio.DATA==studio.PUBLIC; "
+                  "assert studio.DATA.name=='Sunny_Avatar_Studio_Community'; "
+                  "assert not studio.profiles() and not studio.history()")
+            subprocess.run([sys.executable,'-B','-c',code],env=env,cwd=studio.ROOT,check=True)
+            self.assertEqual(list(legacy.iterdir()),[legacy/'settings.json'])
+
     def test_range(self):
         with self.request('mark.svg',headers={'Range':'bytes=0-3'}) as r:
             self.assertEqual(r.status,206)
@@ -44,7 +58,8 @@ class LocalTest(unittest.TestCase):
           ('api/train',{'data':b'fail'},403),
           ('api/voice',{'data':b'{}','headers':{'X-Studio':'local'}},400),
           ('media/host/../settings.json',{},404),
-          ('engine/worker.py',{},404),('settings.json',{},404)]:
+          ('media/host/poster',{},404),('media/host/reference',{},404),
+          ('media/host/studio',{},404),('engine/worker.py',{},404),('settings.json',{},404)]:
             with self.assertRaises(urllib.error.HTTPError) as exc:self.request(route,**kw)
             self.assertEqual(exc.exception.code,code)
         self.assertFalse(list(studio.JOBS.iterdir()))
