@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f4f6fb"/>
+    </linearGradient>
+    <linearGradient id="markBg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#37373b"/>
+      <stop offset="1" stop-color="#101013"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0.65" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="0.64" stop-color="#f8faff"/>
+      <stop offset="1" stop-color="#e6ebf6"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0.25" y2="1">
+      <stop stop-color="#91d5ff"/>
+      <stop offset="0.55" stop-color="#4a9eff"/>
+      <stop offset="1" stop-color="#3065f8"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0.54" y2="1">
+      <stop stop-color="#ebf8ff"/>
+      <stop offset="1" stop-color="#96c6ff"/>
+    </linearGradient>
+    <linearGradient id="sound" x2="1" y2="0.3">
+      <stop stop-color="#a48aff"/>
+      <stop offset="0.8" stop-color="#725efe"/>
+      <stop offset="1" stop-color="#5250ed"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0.4" y1="0.04" x2="0.5" y2="1">
+      <stop stop-color="#f7fdff"/>
+      <stop offset="1" stop-color="#b4d9ff"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1d3674" flood-opacity="0.13"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#102c65" flood-opacity="0.07"/>
+    </filter>
+    <clipPath id="portraitClip">
+      <rect x="822" y="160" width="194" height="222" rx="40"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="28" y="28" width="1144" height="574" rx="30" stroke="#e2e6ef" stroke-width="1.5"/>
+
+  <g transform="translate(82, 86)">
+    <rect width="52" height="52" rx="14" fill="url(#markBg)"/>
+    <path d="M10.4 23.4v5.2m6.2-13v20.8m6.2-26v31.2m6.2-23.4v15.6m6.2-19.5v23.4M41.6 22.1v7.8" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
+    <text x="68" y="35" fill="#1d1d1f" font-family="SF Pro Display, Segoe UI, PingFang SC, sans-serif" font-size="27" font-weight="650" letter-spacing="-0.6">Sunny Avatar Studio</text>
+  </g>
+
+  <g transform="translate(82, 178)">
+    <rect width="332" height="36" rx="18" fill="#eef4ff" stroke="#d0e2ff"/>
+    <text x="20" y="23" fill="#005cb8" font-family="SF Mono, Consolas, sans-serif" font-size="14.5" font-weight="600">v0.1.0-preview.4 · MIT · Windows 11</text>
+  </g>
+
+  <text x="82" y="284" fill="#1d1d1f" font-family="SF Pro Display, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="48" font-weight="650" letter-spacing="-1.2">本地中文口播数字人工作台</text>
+  <text x="82" y="344" fill="#006bd6" font-family="SF Pro Display, Segoe UI, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6">Local Mandarin talking-head studio</text>
+
+  <text x="82" y="408" fill="#55555e" font-family="SF Pro Text, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20">One 45 to 90 s vertical clip · Local Qwen3-TTS voice cloning</text>
+  <text x="82" y="440" fill="#55555e" font-family="SF Pro Text, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20">CPU mouth-only blending · Full portrait &amp; close-up MP4 / WAV</text>
+
+  <g transform="translate(82, 496)" font-family="SF Mono, Consolas, sans-serif" font-size="15" font-weight="600">
+    <rect width="168" height="42" rx="11" fill="#ffffff" stroke="#e2e6ef"/>
+    <text x="84" y="26" text-anchor="middle" fill="#1d1d1f">127.0.0.1 only</text>
+    <rect x="182" width="162" height="42" rx="11" fill="#ffffff" stroke="#e2e6ef"/>
+    <text x="263" y="26" text-anchor="middle" fill="#1d1d1f">CPU + CUDA BF16</text>
+    <rect x="358" width="166" height="42" rx="11" fill="#ffffff" stroke="#e2e6ef"/>
+    <text x="441" y="26" text-anchor="middle" fill="#1d1d1f">25 fps · 24 kHz</text>
+  </g>
+
+  <g transform="translate(12, 34)">
+    <g transform="rotate(-15 784 294)" filter="url(#cardShadow)">
+      <rect x="708" y="202" width="152" height="184" rx="30" fill="url(#paper)" stroke="#ffffff" stroke-width="2.5"/>
+      <path d="M738 242h47m-47 26h90m-90 19h78m-78 19h86m-86 19h57" stroke="#c6d1e5" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M738 242h40" stroke="#739af2" stroke-width="8.5" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(15 1044 294)" filter="url(#cardShadow)">
+      <rect x="968" y="202" width="152" height="184" rx="30" fill="url(#paper)" stroke="#ffffff" stroke-width="2.5"/>
+      <path d="M994 282v23m9-34v46m9-37v28m9-47v66m9-50v33m9-25v18m9-38v58m9-72v86m9-65v44m9-37v30m9-40v51m9-38v25m9-18v11" stroke="url(#sound)" stroke-width="5.2" stroke-linecap="round"/>
+    </g>
+    <g filter="url(#cardShadow)">
+      <rect x="818" y="156" width="202" height="230" rx="44" fill="url(#ice)" stroke="#ffffff" stroke-width="2.5"/>
+      <g clip-path="url(#portraitClip)">
+        <rect x="822" y="160" width="194" height="222" fill="url(#ink)"/>
+        <circle cx="919" cy="240" r="42" fill="url(#face)" stroke="#ffffff" stroke-opacity="0.78" stroke-width="2"/>
+        <path d="M832 392c0-54 36-96 87-96s87 42 87 96" fill="url(#face)" stroke="#ffffff" stroke-opacity="0.72" stroke-width="2.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

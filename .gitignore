@@ -8,6 +8,15 @@
 !/Install.cmd
 !/LICENSE
 !/README.md
+!/README.en.md
+!/docs/
+!/docs/.nojekyll
+!/docs/index.html
+!/docs/styles.css
+!/docs/app.js
+!/docs/site.config.js
+!/docs/mark.svg
+!/docs/og-preview.svg
 !/engine/
 !/engine/atlas.py
 !/engine/audio.py

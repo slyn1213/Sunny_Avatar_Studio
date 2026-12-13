@@ -1,5 +1,7 @@
 # Sunny Avatar Studio
 
+简体中文 · [English](README.en.md) · [项目主页](https://slyn1213.github.io/Sunny_Avatar_Studio/) · [下载 Windows 预览版](https://github.com/slyn1213/Sunny_Avatar_Studio/releases/download/v0.1.0-preview.4/Sunny_Avatar_Studio-v0.1.0-preview.4.zip)
+
 用一段自己的原声录像，做一条新的中文口播。可以先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV。每次改稿会保留上一条作品。
 
 ## 用编程助手配置环境
