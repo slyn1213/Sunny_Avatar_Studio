@@ -64,6 +64,41 @@ class LocalTest(unittest.TestCase):
             self.assertEqual(exc.exception.code,code)
         self.assertFalse(list(studio.JOBS.iterdir()))
 
+    def test_assistant(self):
+        from unittest.mock import patch
+        from urllib.parse import parse_qs,urlsplit
+        import setup_handoff as h
+        with self.request('api/setup/prompt') as response:
+            prompt=json.load(response)['prompt']
+        self.assertEqual(prompt,h.PROMPT)
+        self.assertNotIn(str(studio.DATA),prompt)
+        self.assertNotIn(str(studio.ROOT),prompt)
+        def handoff(payload):
+            with self.request('api/setup/open',data=json.dumps(payload).encode(),
+                             headers={'X-Studio':'local','Content-Type':'application/json'}) as r:
+                return json.load(r)['result']
+        with patch.object(h,'registered',return_value=True),patch.object(os,'startfile',create=True) as shell:
+            schemes={'codex':'codex','antigravity':'antigravity','dsh':'dsh','wb':'workbuddy','claude':'claude'}
+            for target,scheme in schemes.items():
+                shell.reset_mock()
+                draft=target not in {'dsh','wb'}
+                self.assertEqual(handoff({'target':target}),'draft_requested' if draft else 'open_requested')
+                shell.assert_called_once()
+                url=shell.call_args.args[0]
+                self.assertLess(len(url),2048)
+                parsed=urlsplit(url)
+                self.assertEqual(parsed.scheme,scheme)
+                self.assertEqual(parse_qs(parsed.query),{('q' if target=='claude' else 'prompt'):[prompt]} if draft else {})
+            shell.reset_mock()
+            for bad in ({'target':'https://example.org'}, {'target':'codex','prompt':'unexpected'}, {'target':['wb']},{}):
+                with self.assertRaises(urllib.error.HTTPError) as exc: handoff(bad)
+                self.assertEqual(exc.exception.code,400)
+            shell.assert_not_called()
+            shell.side_effect=OSError()
+            self.assertEqual(handoff({'target':'wb'}),'failed')
+        with patch.object(h,'registered',return_value=False):
+            self.assertEqual(handoff({'target':'dsh'}),'unavailable')
+
     def test_validation(self):
         for txt in ('   ','字'*121,42):
             with self.assertRaises(ValueError):studio.text(txt,120)

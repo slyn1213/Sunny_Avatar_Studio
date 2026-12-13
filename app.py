@@ -13,6 +13,7 @@ if __name__=='__main__':
     if args.data_dir:
         os.environ['SAS_EXPLICIT_HOME']=str(args.data_dir.resolve())
 import studio as db
+import setup_handoff
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self,code,body):
@@ -32,6 +33,13 @@ class Handler(BaseHTTPRequestHandler):
         if not self.same() or self.headers.get('X-Studio')!='local':return self.reply(403,{})
         try:
             size=int(self.headers.get('Content-Length','0'))
+            if self.path=='/api/setup/open':
+                if not 0<size<=100 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('启动请求无效。')
+                req=json.loads(self.rfile.read(size))
+                if not isinstance(req,dict) or set(req)!={'target'}:
+                    raise ValueError('只接受应用编号。')
+                return self.reply(200,setup_handoff.launch(req['target']))
             if self.path=='/api/train':
                 if not 0<size<=2*1024**3:raise ValueError('视频大小需在 2 GB 以内')
                 name=db.text(unquote(self.headers.get('X-Name','')),24)
@@ -68,6 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.same():return self.reply(403,{})
         path=urlsplit(self.path).path
         if path=='/api/state':return self.reply(200,db.state())
+        if path=='/api/setup/prompt':return self.reply(200,dict(prompt=setup_handoff.PROMPT))
         try:
             f=self.media(path);size=f.stat().st_size
         except (ValueError,OSError,KeyError):return self.reply(404,{})

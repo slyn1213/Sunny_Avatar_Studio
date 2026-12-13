@@ -127,4 +127,38 @@ dialog .primary{height:46px;width:100%;margin-top:22px;border-radius:13px}
  #welcome{padding-bottom:12svh}.art{width:min(355px,99%);margin-bottom:12px}.intro p{font-size:15px;max-width:265px;line-height:1.7;margin:14px auto 24px;text-wrap:balance}.intro small{font-size:12px}dialog{padding:22px}
 }
 @media(max-width:365px){nav button{padding:0 9px}.brand img{width:26px}.brand{font-size:15px}#download svg{display:none}#person{max-width:30vw}}
+dialog:has(#setup:not([hidden])){max-width:min(530px,94vw)}
+#setup h3{font-weight:600;font-size:16px;letter-spacing:-.02em;margin:0}
+.assistant>p{margin:5px 0 17px}
+#clients{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#clients button{grid-column:span 2;height:47px;background:#f5f5f7;border-radius:12px;font-size:14px;font-weight:550;letter-spacing:-.02em}
+#clients button:nth-child(n+4){grid-column:span 3}
+#clients button:hover:enabled{background:#eaf2ff;color:#005dc2}
+.app-glyph{display:inline-grid;place-items:center;font:600 14px/1 system-ui;width:24px;height:24px;border-radius:7px;color:white;background:#232324}
+[data-client=antigravity] .app-glyph{background:linear-gradient(130deg,#1974ed,#6630ba)}
+[data-client=dsh] .app-glyph{background:#2567ed}
+[data-client=wb] .app-glyph{background:#1354ae}
+[data-client=claude] .app-glyph{background:#b35336;font-size:19px}
+.promptTools{display:flex;align-items:center;justify-content:space-between;margin:10px 0 15px}
+.promptTools button{min-height:34px;color:#0061c6;border-radius:7px;font-size:14px}
+.promptTools button:hover{text-decoration:underline}
+#transfer:not(:empty){margin-top:13px;font-size:14px;color:#46464b;overflow-wrap:anywhere}
+#promptText{resize:vertical;line-height:1.65;font-size:14px;margin:0 0 18px}
+#components{border-top:1px solid var(--line)}
+#components summary{padding:17px 0 0;cursor:pointer;font-weight:550;list-style:none}
+#components summary::-webkit-details-marker{display:none}
+#components summary:after{content:'';display:inline-block;width:7px;height:7px;border:solid #707078;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 0 2px 9px}
+#components[open] summary:after{transform:rotate(45deg)}
+#setup .app-glyph{color:white}
+#setup #count{float:right;font-size:14px;font-weight:400}
+#checks{padding-top:14px}
+#checks .row{padding:9px 0}
+#checks .missing{color:#aa4715}
+@media(max-width:510px){
+ #clients{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #clients button,#clients button:nth-child(n+4){grid-column:span 1;font-size:13px;gap:5px}
+ #clients button:last-child{grid-column:span 2}
+ #setup .app-glyph{width:21px;height:21px}
+ dialog:has(#setup:not([hidden])){padding:19px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

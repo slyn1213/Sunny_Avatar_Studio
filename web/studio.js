@@ -93,16 +93,80 @@ modal.onclose=()=>{
 function check(){
  const ok=Object.values(state.checks).every(Boolean);
  $('sys').textContent=ok?'设置':'待配置';$('settings').classList.toggle('warn',!ok);
- $('setup').replaceChildren();
+ $('checks').replaceChildren();
+ const counts=Object.values(state.checks);
+ $('count').textContent=counts.filter(Boolean).length+' / '+counts.length;
+ $('components').open=!ok;
  for(const [name,yes] of Object.entries(state.checks)){
   const r=document.createElement('p');r.className='row';
-  const t=document.createElement('span');t.textContent=yes?'已找到':'缺失';r.append(name,t);$('setup').append(r);
+  const t=document.createElement('span');t.textContent=yes?'已找到':'缺失';t.classList.toggle('missing',!yes);r.append(name,t);$('checks').append(r);
  }
  if(!ok){
-  const hint=document.createElement('p');hint.textContent='请按 README 配置缺少的组件，然后重新启动。';$('setup').append(hint);
+  const hint=document.createElement('p');hint.textContent='配置完成后，重新启动工作台。';$('checks').append(hint);
  }
 }
-$('settings').onclick=()=>popup('setup','本机配置');
+const clientButtons=[...document.querySelectorAll('#clients button')];
+const copyButton=$('copyPrompt'),promptText=$('promptText'),transfer=$('transfer');
+let handingOff=false;
+function available(ready){
+ for(const b of [...clientButtons,copyButton,$('inspectPrompt')])b.disabled=!ready;
+}
+function preview(show){
+ promptText.hidden=!show;
+ $('inspectPrompt').textContent=show?'收起提示词':'查看提示词';
+ $('inspectPrompt').setAttribute('aria-expanded',String(show));
+}
+$('inspectPrompt').onclick=()=>preview(promptText.hidden);
+$('settings').onclick=async()=>{
+ popup('setup','设置');
+ if(!storage||handingOff)return;
+ transfer.textContent='';preview(false);
+ if(promptText.value)return;
+ available(false);
+ try{
+  const res=await api('setup/prompt');
+  if(!res.prompt)throw Error();
+  promptText.value=res.prompt;available(true);
+ }catch{transfer.textContent='无法读取安装提示词，请重新打开设置。'}
+};
+async function copyInstall(){
+ try{
+  await navigator.clipboard.writeText(promptText.value);
+  return true;
+ }catch{
+  const hidden=promptText.hidden;preview(true);
+  promptText.focus();promptText.select();
+  try{
+   if(document.execCommand('copy')){preview(!hidden);return true}
+  }catch{}
+  return false;
+ }
+}
+async function handoff(button){
+ if(handingOff||!promptText.value)return;
+ handingOff=true;available(false);
+ const target=button.dataset.client;
+ const name=button.lastChild.textContent.trim();
+ transfer.textContent='正在复制…';
+ try{
+  if(!await copyInstall()){
+   transfer.textContent='剪贴板不可用。请按 Ctrl+C 复制选中的提示词。';
+   return;
+  }
+  if(!target){transfer.textContent='已复制安装提示词。';return}
+  transfer.textContent='已复制，正在打开 '+name+'…';
+  const r=await api('setup/open',{target},{'Content-Type':'application/json'});
+  const labels={
+   unavailable:'未找到 '+name+' 的打开方式。提示词已复制，可手动粘贴。',
+   failed:'未能打开 '+name+'。提示词已复制，可手动粘贴。',
+   open_requested:'已复制。请在 '+name+' 的新对话中按 Ctrl+V。',
+   draft_requested:'已复制并请求填入 '+name+'。若输入框为空，请按 Ctrl+V。'
+  };
+  transfer.textContent=labels[r.result]||'提示词已复制，请在新对话中按 Ctrl+V。';
+ }catch{transfer.textContent='已复制。未能确认应用是否打开，请在新对话中按 Ctrl+V。'}
+ finally{available(true);handingOff=false}
+}
+for(const b of [...clientButtons,copyButton])b.onclick=()=>handoff(b);
 $('reference').onclick=()=>{
  sample.src=media(person.id,'reference');$('words').parentNode.hidden=$('confirm').hidden=true;
  popup('transcribe','人物原声');

@@ -76,7 +76,24 @@
 <section hidden id="works"><div class="bar"><h1>作品库</h1><button id="new" class="plain"><i data-icon="plus"></i>新建口播</button></div><div id="items"></div></section>
 </main>
 <dialog id="modal" aria-labelledby="title"><form method="dialog" class="row"><h2 id="title"></h2><button aria-label="关闭" class="plain"><i data-icon="x"></i></button></form>
-<div id="select"></div><div id="setup"></div>
+<div id="select"></div>
+<div id="setup" hidden>
+<section class="assistant">
+<h3>安装环境</h3>
+<p>选择应用后自动复制提示词，发送前可以修改。</p>
+<div id="clients">
+<button data-client="codex"><span class="app-glyph" aria-hidden="true">›_</span>Codex</button>
+<button data-client="antigravity"><span class="app-glyph" aria-hidden="true">A</span>Antigravity</button>
+<button data-client="dsh" title="DeepSeek Harness"><span class="app-glyph" aria-hidden="true">D</span>DSH</button>
+<button data-client="wb" title="WorkBuddy"><span class="app-glyph" aria-hidden="true">W</span>WB</button>
+<button data-client="claude"><span class="app-glyph" aria-hidden="true">✳</span>Claude Code</button>
+</div>
+<div id="transfer" role="status" aria-live="polite"></div>
+<div class="promptTools"><button id="inspectPrompt" aria-expanded="false" aria-controls="promptText">查看提示词</button><button id="copyPrompt">仅复制</button></div>
+<textarea id="promptText" hidden readonly rows="6" aria-label="安装提示词"></textarea>
+</section>
+<details id="components"><summary>本机组件 <span id="count"></span></summary><div id="checks"></div></details>
+</div>
 <form id="create" hidden>
 <div class="source"><video id="clip" muted playsinline preload="metadata" controls hidden></video><div class="clipInfo"><strong id="filename"></strong><p id="details"></p><button type="button" id="replace">更换视频</button></div></div>
 <input required type="file" id="pick" name="file" accept=".mp4,.mov,video/mp4,video/quicktime" hidden>
