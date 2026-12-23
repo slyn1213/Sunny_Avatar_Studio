@@ -19,7 +19,12 @@ document.querySelectorAll('[data-icon]').forEach(e=>e.replaceWith(icon(e.dataset
 const video=$('video'), audio=$('audio'), sample=$('sample'), script=$('script'), modal=$('modal');
 const media=(id,file)=>'/media/'+id+'/'+file;
 const sceneNames={studio:'工作室',portrait:'竖屏全景',original:'半身近景'};
-let state={people:[],jobs:[]},person,scene,voice,film,busy=false,bars=[],ctx,auto=false;
+let state={people:[],jobs:[]},person,scene,voice,film,chosenJob,busy=false,bars=[],ctx,auto=false;
+let viewVersion=0,mediaAction;
+const voiceReady=j=>!!j&&j.voiceReady!==false;
+const voiceCurrent=j=>voiceReady(j)&&j.voiceCurrent!==false;
+const savedFilm=()=>voice?.films?.[scene];
+const damagedFilm=()=>!!savedFilm()&&!film;
 const thumb=(p,s)=>media(p.id,s==='studio'?'studio':'poster');
 function picture(p,s,cls=''){
  const img=new Image();img.alt='';img.src=thumb(p,s);img.className=cls;return img;
@@ -35,9 +40,68 @@ async function api(path,body,headers={}){
  const j=await r.json();if(!r.ok)throw Error(j.message||'连接失败');return j;
 }
 function stop(){[audio,video,sample].forEach(a=>a.pause())}
-function toggle(a){
+const sameView=view=>view.version===viewVersion&&!busy&&!modal.open;
+const mediaName=kind=>kind==='video'?'视频':'配音';
+async function refreshMedia(view,kind){
+ let latest;
+ try{latest=await api('state')}
+ catch{
+  if(sameView(view))fail('暂时无法核对素材，请重试。');
+  return false;
+ }
+ if(!sameView(view))return false;
+ const job=latest.jobs.find(j=>j.id===view.job.id);
+ const record=job?.films?.[view.scene];
+ const voiceChanged=!job||job.hash!==view.job.hash||voiceReady(job)!==voiceReady(view.job);
+ const filmChanged=record?.id!==view.record?.id||record?.hash!==view.record?.hash||record?.ready!==view.record?.ready;
+ state=latest;
+ if(voiceChanged||filmChanged||voiceCurrent(job)!==voiceCurrent(view.job)){
+  chosenJob=job?.id;update();
+ }
+ if(!job){fail('这条作品已找不到，请重新选择。');return false}
+ if(kind!=='video'&&voiceChanged){
+  if(voiceReady(job))fail('配音已更新，请再点一次。');
+  return false;
+ }
+ if(kind!=='voice'&&filmChanged){
+  if(!damagedFilm())fail('视频已更新，请再点一次。');
+  return false;
+ }
+ return true;
+}
+async function useMedia(kind,action){
+ if(!voice||busy||modal.open||mediaAction===viewVersion)return;
+ const view={version:viewVersion,job:voice,record:savedFilm(),scene};
+ mediaAction=view.version;
+ try{
+  if(await refreshMedia(view,kind)&&sameView(view))await action(view);
+ }catch{
+  if(sameView(view)&&await refreshMedia(view,kind)&&sameView(view)){
+   fail(mediaName(kind)+'暂时无法使用，请重试。');
+  }
+ }finally{
+  if(mediaAction===view.version)mediaAction=undefined;
+ }
+}
+function playbackFailed(kind){
+ return useMedia(kind,()=>fail(mediaName(kind)+'暂时无法播放，请重试。'));
+}
+function toggle(a,kind){
  if(!a.paused)return a.pause();
- stop();a.play().catch(fail);
+ return useMedia(kind,async()=>{stop();await a.play()});
+}
+function downloadMedia(kind){
+ return useMedia(kind,async view=>{
+  const id=kind==='video'?view.record.id:view.job.id;
+  const response=await fetch(media(id,kind));
+  if(!response.ok)throw Error();
+  const blob=await response.blob();
+  if(!sameView(view))return;
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='Sunny-'+id+(kind==='video'?'.mp4':'.wav');
+  try{a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ });
 }
 function stamp(t){return '00:'+String(Math.floor(t||0)).padStart(2,'0')}
 function scrub(){
@@ -47,8 +111,11 @@ function scrub(){
 }
 video.ontimeupdate=video.onloadedmetadata=scrub;
 $('scrub').oninput=e=>{if(video.duration)video.currentTime=video.duration*e.target.value/1000};
-$('play').onclick=video.onclick=()=>{if(film)toggle(video)};
-$('listen').onclick=()=>toggle(audio);
+$('play').onclick=video.onclick=()=>{if(film)return toggle(video,'video')};
+$('listen').onclick=()=>{if(voiceReady(voice))return toggle(audio,'voice')};
+$('download').onclick=e=>{e.preventDefault();if(film)return downloadMedia('video')};
+video.onerror=()=>{if(film&&video.error)return playbackFailed('video')};
+audio.onerror=()=>{if(voiceReady(voice)&&audio.error)return playbackFailed('voice')};
 for(const [a,id] of [[video,'play'],[audio,'listen']]){
  a.onplay=a.onpause=()=>{
   $(id).replaceChildren(icon(a.paused?'play':'pause'));
@@ -68,8 +135,10 @@ audio.ontimeupdate=draw;
 $('wave').onclick=e=>{if(audio.duration)audio.currentTime=audio.duration*e.offsetX/e.target.clientWidth};
 async function waveform(v){
  ctx??=new AudioContext();
- const b=await ctx.decodeAudioData(await (await fetch(media(v.id,'voice'))).arrayBuffer());
- if(voice!==v)return;
+ const response=await fetch(media(v.id,'voice'));
+ if(!response.ok)throw Error();
+ const b=await ctx.decodeAudioData(await response.arrayBuffer());
+ if(voice?.id!==v.id||voice.hash!==v.hash||!voiceReady(voice))return;
  const a=b.getChannelData(0), n=Math.max(1,Math.floor(a.length/90));
  bars=Array.from({length:90},(_,i)=>{
   let mx=0;for(let j=i*n;j<(i+1)*n;j++)mx=Math.max(mx,Math.abs(a[j]));
@@ -77,6 +146,7 @@ async function waveform(v){
  });draw();
 }
 function popup(id,name){
+ viewVersion++;
  stop();$('title').textContent=name;
  for(const k of ['select','setup','create','transcribe'])$(k).hidden=k!==id;
  modal.showModal();
@@ -101,7 +171,16 @@ function check(){
   const r=document.createElement('p');r.className='row';
   const t=document.createElement('span');t.textContent=yes?'已找到':'缺失';t.classList.toggle('missing',!yes);r.append(name,t);$('checks').append(r);
  }
+ const timing=document.createElement('p');timing.className='row';
+ const mode=document.createElement('span');
+ mode.textContent=({'fa-zh':'纯中文逐字对齐',missing:'请检查对齐文件'})[state.timing]||'按声音判断';
+ mode.classList.toggle('missing',state.timing==='missing');
+ timing.append('口型',mode);$('checks').append(timing);
  if(!ok){
+  if(state.voiceIssue){
+   const issue=document.createElement('p');issue.className='missing';
+   issue.textContent=state.voiceIssue;issue.style.overflowWrap='anywhere';$('checks').append(issue);
+  }
   const hint=document.createElement('p');hint.textContent='配置完成后，重新启动工作台。';$('checks').append(hint);
  }
 }
@@ -171,44 +250,78 @@ $('reference').onclick=()=>{
  sample.src=media(person.id,'reference');$('words').parentNode.hidden=$('confirm').hidden=true;
  popup('transcribe','人物原声');
 };
+const redoVoice=document.createElement('button');
+redoVoice.className='plain';redoVoice.textContent='重新配音';redoVoice.hidden=true;
+redoVoice.onclick=()=>produce(false);
+$('reference').before(redoVoice);
 function buttons(){
  for(const id of ['person','add','first','fresh','new','clear','import','library'])$(id).disabled=busy;
  script.readOnly=busy;
- $('listen').disabled=!voice;$('reference').disabled=!person;
+ const ready=voiceReady(voice),current=voiceCurrent(voice);
+ const canUpdate=!!savedFilm()&&ready;
+ const repair=damagedFilm()&&canUpdate;
+ $('listen').disabled=!ready;$('reference').disabled=!person;
+ $('updateLip').hidden=!canUpdate;
+ $('updateLip').disabled=busy||!canUpdate;
+ redoVoice.hidden=!ready||current;redoVoice.disabled=busy;
  $('speak').disabled=$('render').disabled=busy||!person||!script.value.trim();
- if(voice&&!film&&(voice.seconds<1||voice.seconds>(scene==='studio'?11.04:14.72))){
+ if(repair)$('render').disabled=true;
+ if(current&&!savedFilm()&&(voice.seconds<1||voice.seconds>(scene==='studio'?11.04:14.72))){
   $('render').disabled=true;
   if(!busy)message(voice.seconds<1?'请补充口播稿，配音至少需要一秒。':'配音超过镜头时长，请缩短稿件或换镜头。',true);
  }
- $('speak').replaceChildren(icon(voice?'save':'wave'),voice?'导出配音':'生成配音');
- $('render').replaceChildren(icon(film?'play':'camera'),film?'播放视频':'生成视频');
+ $('speak').replaceChildren(icon(ready?'save':'wave'),ready?'导出配音':voice?'重新配音':'生成配音');
+ $('render').replaceChildren(icon(film?'play':'camera'),film?'播放视频':repair?'视频需修复':'生成视频');
  $('counter').textContent=script.value.length+' / 120'+(!film?'　·　单段最长 '+(scene==='studio'?'11.04':'14.72')+' 秒':'');
  $('scenes').querySelectorAll('button').forEach(b=>b.disabled=busy);
 }
 function update(){
  if(!busy)message();
- const v=state.jobs.find(x=>x.person===person?.id&&x.script===script.value.trim());
- if(v!==voice){
+ const matches=state.jobs.filter(x=>x.person===person?.id&&x.script===script.value.trim());
+ const chosen=matches.find(x=>x.id===chosenJob);
+ if(!chosen)chosenJob=undefined;
+ const v=chosen||matches.find(voiceCurrent)||matches[0];
+ if(v?.id!==voice?.id||v?.hash!==voice?.hash||voiceReady(v)!==voiceReady(voice)){
   audio.pause();audio.removeAttribute('src');bars=[];voice=v;
-  if(v){audio.src=media(v.id,'voice');waveform(v).catch(fail)}
+  if(voiceReady(v)){
+   audio.src=media(v.id,'voice');
+   waveform(v).catch(()=>{if(voice?.id===v.id&&voice.hash===v.hash&&voiceReady(voice))playbackFailed('voice')});
+  }
   audio.load();
  }
- $('seconds').textContent=v?v.seconds.toFixed(2)+' s':'—';draw();
- $('listen').title=v?'播放配音':'先生成配音';
- film=v?.films[scene];video.pause();video.removeAttribute('src');
+ voice=v;
+ $('seconds').textContent=voiceReady(v)?v.seconds.toFixed(2)+' s':'—';draw();
+ $('listen').title=voiceReady(v)?'播放配音':'先生成配音';
+ const record=savedFilm();
+ const nextFilm=record?.ready===true?record:undefined;
+ const videoChanged=nextFilm?.id!==film?.id||nextFilm?.hash!==film?.hash;
+ film=nextFilm;
+ if(!busy){
+  if(damagedFilm()){
+   message(voiceReady(v)?'这段视频已丢失或损坏。点击「更新口型」，可用原配音重建当前镜头。':'这段视频不可用，原配音也已变更或缺失，请重新配音。',true);
+  }else if(v&&!voiceReady(v))message('原配音已变更或缺失，请重新配音。',true);
+ }
+ if(videoChanged){video.pause();video.removeAttribute('src')}
  $('welcome').hidden=!!person||!$('works').hidden;$('desk').hidden=!person||!$('works').hidden;$('hud').hidden=$('download').hidden=$('format').hidden=!film;
  $('add').title='新建人物';$('fresh').title='新建口播';
  $('screen').classList.toggle('vertical',scene==='portrait');
  if(film||!person)video.removeAttribute('poster');
  else video.poster=thumb(person,scene);
  if(film){
-  video.src=$('download').href=media(film.id,'video');$('download').download='Sunny-'+film.id+'.mp4';
-  $('format').textContent=film.width+' × '+film.height;
+  $('download').href=media(film.id,'video');$('download').download='Sunny-'+film.id+'.mp4';
+  if(videoChanged)video.src=$('download').href;
+  const mode=({'fa-zh':'逐字对齐',audio:'按声音判断',insufficient:'闭唇素材不足'})[film.alignment];
+  $('format').textContent=[film.width+' × '+film.height,mode].filter(Boolean).join(' · ');
   $('length').textContent=stamp(v.seconds)+'.'+v.seconds.toFixed(2).slice(-2);
+ }else{
+  $('download').removeAttribute('href');$('download').removeAttribute('download');
+  $('format').textContent=$('length').textContent='';
  }
- video.load();scrub();buttons();
+ if(videoChanged)video.load();
+ scrub();buttons();
 }
 function choose(s){
+ viewVersion++;
  scene=s;$('scenes').replaceChildren();
  if(person)for(const key of person.studio?['studio','original']:person.id==='host'?['original']:['portrait','original']){
   const b=document.createElement('button');b.append(picture(person,key),sceneNames[key]);
@@ -219,8 +332,9 @@ function choose(s){
  update();
 }
 let storage;
-function save(){if(person&&storage)localStorage.setItem(storage,JSON.stringify({id:person.id,text:script.value,scene}))}
-function select(p,text,s){
+function save(){if(person&&storage)localStorage.setItem(storage,JSON.stringify({id:person.id,text:script.value,scene,job:chosenJob}))}
+function select(p,text,s,id){
+ chosenJob=id;
  person=p;$('pname').textContent=p?.name||'选择人物';$('avatar').hidden=!p;
  if(p)$('avatar').src=thumb(p,'original');
  script.value=text??'';
@@ -280,7 +394,7 @@ for(const type of ['dragenter','dragover','dragleave','drop']){
  });
 }
 
-script.oninput=()=>{update();save()};
+script.oninput=()=>{viewVersion++;update();save()};
 $('clear').onclick=()=>{script.value='';script.oninput();script.focus()};
 $('fresh').onclick=$('new').onclick=()=>{page(false);if(person)$('clear').click();else $('first').click()};
 $('import').onclick=()=>$('txt').click();
@@ -291,6 +405,7 @@ $('txt').onchange=async e=>{
  script.value=t;script.oninput();
 };
 function page(library){
+ viewVersion++;
  stop();$('works').hidden=!library;$('desk').hidden=library||!person;$('welcome').hidden=library||!!person;
  $(library?'edit':'library').removeAttribute('aria-current');$(library?'library':'edit').setAttribute('aria-current','page');
  if(!library)return;
@@ -299,8 +414,8 @@ function page(library){
   const p=state.people.find(x=>x.id===j.person);if(!p)continue;
   for(const s of Object.keys(j.films).length?Object.keys(j.films):['']){
    const b=document.createElement('button'),t=document.createElement('p'),d=document.createElement('small');
-   t.textContent=j.script;d.textContent=[p.name,sceneNames[s]||'配音',j.seconds.toFixed(2)+' s',j.id.slice(4,8).replace(/(..)(..)/,'$1/$2')].join(' · ');
-   b.append(picture(p,s),t,d);b.onclick=()=>{page(false);select(p,j.script,s||undefined);save()};items.append(b);
+   t.textContent=j.script;d.textContent=[p.name,sceneNames[s]||'配音',j.seconds.toFixed(2)+' s',j.id.slice(4,8).replace(/(..)(..)/,'$1/$2'),s&&j.films[s].ready!==true?'视频待修复':''].filter(Boolean).join(' · ');
+   b.append(picture(p,s),t,d);b.onclick=()=>{page(false);select(p,j.script,s||undefined,j.id);save()};items.append(b);
   }
  }
  items.classList.toggle('blank',!items.children.length);
@@ -313,6 +428,7 @@ function page(library){
 }
 $('library').onclick=()=>page(true);$('edit').onclick=()=>page(false);
 async function run(kind,params,headers,resume){
+ if(busy)return false;
  stop();busy=true;buttons();message('准备素材…');
  try{
   const task=resume||await api(kind,params,headers);
@@ -324,13 +440,13 @@ async function run(kind,params,headers,resume){
     if(kind==='train'){select(state.people.find(x=>x.id===a.result),script.value);$('create').reset()}
     else{
      const job=state.jobs.find(x=>x.id===a.result);
-     select(state.people.find(x=>x.id===job.person),job.script,scene);
+     select(state.people.find(x=>x.id===job.person),job.script,scene,job.id);
     }
     save();message();break;
    }
    message((a.step||'准备素材')+'…');await new Promise(r=>setTimeout(r,1100));
   }
- }catch(e){fail(e);return false}
+ }catch(e){update();fail(e);return false}
  finally{busy=false;buttons()}
  return true;
 }
@@ -341,22 +457,34 @@ $('create').onsubmit=async e=>{
  await run('train',f.get('file'),{'X-Name':encodeURIComponent(f.get('name')),'X-Start':f.get('offset')});
 };
 async function produce(render,reference){
- if(!voice&&!person.hasText&&!reference){
+ if(busy||!person||!script.value.trim())return;
+ const current=voiceCurrent(voice);
+ if(!current&&!person.hasText&&!reference){
   auto=render;sample.src=media(person.id,'reference');$('words').value='';
   $('words').parentNode.hidden=$('confirm').hidden=false;popup('transcribe','核对人物原声');return;
  }
- if(!voice&&!await run('voice',{person:person.id,script:script.value,reference}))return;
- if(render&&voice&&!film)await run('render',{voice:voice.id,scene});
+ if(!current&&!await run('voice',{person:person.id,script:script.value,reference}))return;
+ if(render&&voiceCurrent(voice)&&!film)await run('render',{voice:voice.id,scene});
 }
 $('confirm').onclick=()=>{
  const t=$('words').value.trim();if(!t){$('words').focus();return}
  modal.close();produce(auto,t);
 };
 $('speak').onclick=()=>{
- if(!voice)return produce(false);
- const a=document.createElement('a');a.href=media(voice.id,'voice');a.download='Sunny-'+voice.id+'.wav';a.click();
+ if(busy)return;
+ if(!voiceReady(voice))return produce(false);
+ return downloadMedia('voice');
 };
-$('render').onclick=()=>film?toggle(video):produce(true);
+$('render').onclick=()=>{if(film)return toggle(video,'video');if(!damagedFilm()||!voiceReady(voice))return produce(true)};
+$('updateLip').onclick=()=>{
+ if(!savedFilm()||!voiceReady(voice))return;
+ return useMedia('update',async view=>{
+  if(await run('render',{voice:view.job.id,scene:view.scene,frozen:true})){
+   if(!film)return update();
+   message(film.id===view.record.id?'设置和素材未变，已核对原视频。':'已按当前设置更新口型。');
+  }
+ });
+};
 async function boot(){
  if(location.pathname.endsWith('index.html')){
   select(null,'');$('sys').textContent='离线';
@@ -371,7 +499,7 @@ async function boot(){
  try{d=JSON.parse(localStorage.getItem(storage)||'null')}catch{}
  if(!state.people.some(x=>x.id===d?.id))d=null;
  const p=state.people.find(x=>x.id===(d?.id||j?.person))||state.people[0];
- if(p)select(p,d?.text??j?.script,d?.scene||Object.keys(j?.films||{})[0]);
+ if(p)select(p,d?.text??j?.script,d?.scene||Object.keys(j?.films||{})[0],d?.job);
  if(state.task.state==='running')await run(state.task.kind,null,null,state.task);
 }
 boot().catch(e=>{select(null,'');fail('连接失败，请重新启动工作台。')});

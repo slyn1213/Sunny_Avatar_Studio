@@ -51,14 +51,14 @@
 
   <g transform="translate(82, 178)">
     <rect width="332" height="36" rx="18" fill="#eef4ff" stroke="#d0e2ff"/>
-    <text x="20" y="23" fill="#005cb8" font-family="SF Mono, Consolas, sans-serif" font-size="14.5" font-weight="600">v0.1.0-preview.4 · MIT · Windows 11</text>
+    <text x="20" y="23" fill="#005cb8" font-family="SF Mono, Consolas, sans-serif" font-size="14.5" font-weight="600">v0.1.0-preview.5 · MIT · Windows 11</text>
   </g>
 
   <text x="82" y="284" fill="#1d1d1f" font-family="SF Pro Display, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="48" font-weight="650" letter-spacing="-1.2">本地中文口播数字人工作台</text>
   <text x="82" y="344" fill="#006bd6" font-family="SF Pro Display, Segoe UI, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6">Local Mandarin talking-head studio</text>
 
   <text x="82" y="408" fill="#55555e" font-family="SF Pro Text, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20">One 45 to 90 s vertical clip · Local Qwen3-TTS voice cloning</text>
-  <text x="82" y="440" fill="#55555e" font-family="SF Pro Text, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20">CPU mouth-only blending · Full portrait &amp; close-up MP4 / WAV</text>
+  <text x="82" y="440" fill="#55555e" font-family="SF Pro Text, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20">local lip and chin adjustments on CPU · Full portrait &amp; close-up MP4 / WAV</text>
 
   <g transform="translate(82, 496)" font-family="SF Mono, Consolas, sans-serif" font-size="15" font-weight="600">
     <rect width="168" height="42" rx="11" fill="#ffffff" stroke="#e2e6ef"/>

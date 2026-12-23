@@ -5,8 +5,8 @@
     {
       githubOwner: '',
       githubRepo: 'Sunny_Avatar_Studio',
-      releaseTag: 'v0.1.0-preview.4',
-      releaseAssetName: 'Sunny_Avatar_Studio-v0.1.0-preview.4.zip',
+      releaseTag: 'v0.2.0',
+      releaseAssetName: 'Sunny_Avatar_Studio-v0.2.0.zip',
       defaultBranch: 'main',
       defaultLang: 'auto',
       defaultTheme: 'light',
@@ -52,7 +52,7 @@
         metaLocal: '本机 127.0.0.1 离线运行',
         title: '用一段自己的原声录像，在本地做一条新的中文口播',
         subtitle:
-          'Sunny Avatar Studio 把配音和口型拆开处理。显卡运行本地 Qwen3-TTS 克隆你的声音，CPU 从你本人的后段实拍里挑选连续嘴形并局部合回底片，脸颊、眼神和身体动作保持原样。先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV。',
+          'Sunny Avatar Studio v0.2.0 将配音与口型渲染解耦：本地 Qwen3-TTS 克隆原声，新增 GNM-Rigged 3DGS + 双编码器 Audio2GNM 3D 下半脸高斯渲染管线（同时保留轻量 CPU 口型库引擎），眼镜、眼神与上半脸 100% 实拍保真。先听配音，再选构图导出 MP4 和 WAV。',
         ctaDownload: `下载 ${cfg.releaseTag} (.zip)`,
         ctaGithub: '在 GitHub 查看源码',
         ctaSetup: '安装与模型说明'
@@ -84,7 +84,7 @@
         btnVoice: '模拟配音步骤',
         btnRender: '模拟合成步骤',
         counterTail: '单段最长 14.72 秒',
-        statusIdle: '可切换「竖屏全景 / 半身近景」或点「显示融合区域」，查看实际构图裁切和口周遮罩位置。',
+        statusIdle: '可切换「竖屏全景 / 半身近景」或点「显示融合区域」，查看构图和嘴唇贴片示意。下巴调整范围随实拍画面变化。',
         statusVoiceDone: '配音模拟完成（24 kHz 单声道 WAV）。在实际工作台里可先听配音、导出 WAV，再决定是否合成视频。',
         statusRenderDone: '合成模拟完成。点击播放可观察嘴唇开合随波形变化，打开「显示融合区域」可核对超椭圆边界。',
         voiceSteps: ['检查显卡空闲显存 (≥ 8300 MiB)…', '载入声音模型 (Qwen3-TTS 1.7B Base)…', '合成配音 (24 kHz 单声道 PCM)…'],
@@ -106,13 +106,13 @@
       how: {
         title: '这个程序怎么工作',
         subtitle:
-          '在实拍中文口播场景里，整脸扩散或 GAN 方案容易把皮肤磨软，静音时也常出现露齿或脸形晃动。Sunny Avatar Studio 借鉴了华盛顿大学 AudioToObama 把「口型运动预测」与「实拍口部画面合成」分开的思路，只在嘴周局部替换，其余画面直接保留相机原帧。',
-        p1Title: '只在嘴周超椭圆内融合',
+          '程序先根据配音推算嘴唇的开合，再从你的录像里挑出接近的嘴形。眼神、头部动作和背景来自原镜头。',
+        p1Title: '嘴形和下巴分开处理',
         p1Desc:
-          '从你本人的后段录像切出 192×116 仿射对齐嘴形贴片，在鼻底与眼外角坐标系下做颊缘线性光照匹配，再经超椭圆羽化回贴。编码前逐帧校验遮罩外最大像素差，结果必须为 0。',
-        p2Title: '停顿闭口与防闪牙',
+          '程序把 192×116 像素的嘴形贴片调到与周围肤色接近，再柔化边缘。它会跟踪下巴，减轻原声留下的抖动。跟踪不稳时，这一帧保留原来的下巴。',
+        p2Title: '短促闭唇和说话停顿',
         p2Desc:
-          '维特比动态规划同时参考语音相似度、校准后的唇缝开度与头姿，并避开不合理的牙齿闪白。遇到连续 5 帧以上低于 −40 dBFS 的静音窗口，嘴唇会平滑收拢到放松闭口，区间外的发音帧不变。',
+          '读到“杯”“拍”这类字时，程序结合声音变化和个人口型预测，优先选用录像里的闭唇画面。连续 5 帧以上低于 −40 dBFS 时，嘴形会逐渐放松。',
         p3Title: '先听配音，一拍双构图',
         p3Desc:
           '配音和渲染解耦。Qwen3-TTS 先生成 24 kHz 单声道 WAV，试听通过再选「半身近景 720×694」或「竖屏全景 720×1280」。同一人物、文案和模型权重命中 SHA-256 缓存时直接复用，不重算。',
@@ -162,9 +162,9 @@
           },
           {
             title: '04 · 维特比单元选片、停顿闭口与超椭圆回贴',
-            desc: '新配音经同一中文 wav2vec2 和个人 ShapeNet 得到逐帧目标开度与闭唇概率后，sequence.py 在你的个人口型贴片库上跑全局维特比动态规划，综合语音相似度、校准开度、头姿与 PCA-18 视觉连续性挑选片段，同时抑制牙齿跳闪。接着 pauses.py 找到连续 5 帧以上低于 −40 dBFS 的静音停顿，把停顿段平滑过渡到放松闭口。最后用颊缘环形区域拟合线性光照补偿，按超椭圆掩码局部混合回底片，断言遮罩外像素差为 0。选「竖屏全景」时再从第 250 帧起按 y=220 回贴原底片，校验音画时长差不超过 41 ms。',
+            desc: '新配音经同一中文 wav2vec2 和个人 ShapeNet 得到逐帧目标开度与闭唇概率后，sequence.py 在你的个人口型贴片库上跑全局维特比动态规划，综合语音相似度、校准开度、头姿与 PCA-18 视觉连续性挑选片段，同时抑制牙齿跳闪。接着 pauses.py 找到连续 5 帧以上低于 −40 dBFS 的静音停顿，把停顿段平滑过渡到放松闭口。最后用颊缘环形区域拟合线性光照补偿，把嘴形贴回底片，并按跟踪结果局部调整下巴。编码前逐帧检查嘴唇和下巴两个处理区域之外的像素差，最大值必须为 0。选「竖屏全景」时再从第 250 帧起按 y=220 回贴原底片，校验音画时长差不超过 41 ms。',
             kv: [
-              ['主要源码', 'engine/atlas.py, engine/sequence.py, engine/pauses.py'],
+              ['主要源码', 'engine/sequence.py, engine/articulation.py, engine/pauses.py, engine/jaw.py'],
               ['运行设备', 'CPU + FFmpeg (CRF 13 / 14)'],
               ['完整性断言', 'max_diff_outside_before_encode == 0'],
               ['输出构图', '720×694 半身近景 / 720×1280 竖屏全景']
@@ -256,7 +256,7 @@
       },
       limits: {
         title: '已知限制与使用边界',
-        l1: '不同句子会沿用同一段 10 至 25 秒底片的身体动作与底片下颌轮廓，单段限制在 1 至 14.72 秒（最多 120 字）。',
+        l1: '每段最多 120 字，时长 1 至 14.72 秒。不同句子复用第 10 至 25 秒的身体动作。高领或手挡住下巴时，建议换一段无遮挡的录像。',
         l2: '遮挡嘴部、侧脸和过快语速都会影响口型匹配。建档时选错原声或逐字稿，需要重新建人物。',
         l3: '服务只监听 127.0.0.1，请勿映射到公网。只导入本人或已取得许可的录像与声音。',
         l4: '素材副本、参数和作品存放在 <code>%LOCALAPPDATA%\\Sunny_Avatar_Studio_Community</code>，不要公开该目录、运行日志或 <code>settings.json</code>。',
@@ -320,7 +320,7 @@
     en: {
       pageTitle: 'Sunny Avatar Studio | Local Mandarin talking-head workbench',
       pageDesc:
-        'Create local Mandarin talking-head clips on Windows 11 from one 45 to 90 second vertical clip of yourself. Offline Qwen3-TTS voice cloning and CPU mouth-only blending.',
+        'Create local Mandarin talking-head clips on Windows 11 from one 45 to 90 second vertical clip of yourself. Offline Qwen3-TTS voice cloning and local lip and chin adjustments on CPU.',
       a11y: {
         skip: 'Skip to content',
         themeToggle: 'Toggle light or dark appearance',
@@ -347,7 +347,7 @@
         metaLocal: 'Offline on 127.0.0.1',
         title: 'Turn one vertical clip of yourself into new Mandarin talking-head takes',
         subtitle:
-          'Sunny Avatar Studio separates voice cloning from mouth rendering. Your GPU runs local Qwen3-TTS to clone your voice, while the CPU selects real mouth sequences from your own later footage and blends only the mouth region back onto the plate. Audition the audio first, pick full portrait or half-body close-up, and export MP4 and WAV.',
+          'Sunny Avatar Studio separates voice cloning from mouth rendering. Your GPU runs local Qwen3-TTS to clone your voice, while the CPU selects real mouth sequences from your own later footage and adjusts the lips and chin on the original shot. Audition the audio first, pick full portrait or half-body close-up, and export MP4 and WAV.',
         ctaDownload: `Download ${cfg.releaseTag} (.zip)`,
         ctaGithub: 'View on GitHub',
         ctaSetup: 'Setup & models'
@@ -380,7 +380,7 @@
         btnRender: 'Simulate render steps',
         counterTail: 'max 14.72 s per take',
         statusIdle:
-          'Switch between Full portrait and Half-body close-up, or toggle Show blend region to inspect the crop and superellipse mouth mask.',
+          'Switch between Full portrait and Half-body close-up, or toggle Show blend region to inspect the crop and lip patch. Chin adjustment varies by frame and is omitted from this illustration.',
         statusVoiceDone:
           'Simulated voice ready (24 kHz mono WAV). In the local app you can listen and export WAV before rendering video.',
         statusRenderDone:
@@ -417,13 +417,13 @@
       how: {
         title: 'How it works',
         subtitle:
-          'Full-face diffusion and GAN lip-sync models often soften skin, expose teeth during silence, or shift head identity on real Mandarin footage. Following the AudioToObama separation of lip-motion prediction and mouth compositing, Sunny Avatar Studio replaces only a small region around the lips and keeps the rest of every camera frame intact.',
-        p1Title: 'Superellipse mouth-only blending',
+          'The app predicts lip motion from your speech and finds matching mouth shapes in your recording. Your gaze, head motion and background come from the original shot.',
+        p1Title: 'Separate lip and chin adjustments',
         p1Desc:
-          'The engine cuts 192x116 affine-aligned mouth patches from the speaker\'s own later footage, matches cheek-rim lighting with a linear color fit, and feathers only a superellipse over the lips. Before H.264 encoding, it verifies that zero pixels outside the mask changed.',
-        p2Title: 'Pause-aware closure and flicker control',
+          'The renderer matches each 192×116 mouth patch to nearby skin tones and softens its edges. It tracks the chin to reduce motion left over from the original speech. When tracking fails, it skips the chin adjustment.',
+        p2Title: 'Brief closures and pauses',
         p2Desc:
-          'A Viterbi dynamic program balances phonetic similarity, calibrated lip aperture, head orientation, and tooth visibility across donor frames. Quiet spans under -40 dBFS lasting at least 5 frames ease toward natural resting closure while leaving speech frames untouched.',
+          'To find brief lip closures, the engine checks speech transitions against your personal lip predictions. After at least five consecutive frames below −40 dBFS it eases the mouth toward a resting shape.',
         p3Title: 'Voice audition and dual framing',
         p3Desc:
           'Audio generation and video rendering stay separate. Qwen3-TTS produces 24 kHz mono WAV first; once approved, you can render either 720x694 half-body close-up or 720x1280 full portrait. SHA-256 content signatures reuse unchanged audio and renders automatically.',
@@ -473,9 +473,9 @@
           },
           {
             title: '04. Viterbi unit selection, pause closure, and blending',
-            desc: 'Target speech features pass through the personal ShapeNet, then sequence.py solves a global Viterbi path over the donor mouth atlas using phonetic cosine similarity, calibrated aperture and width, head pose, tooth-visibility penalties, and PCA-18 visual continuity. pauses.py then eases silent spans under -40 dBFS (>= 5 frames) toward resting closure without modifying spoken frames. Each selected patch gets a cheek-rim linear illumination match and blends through a superellipse mask with an assertion that max_diff_outside_before_encode equals 0. Full-portrait mode composites the 720x694 crop back onto frame 250+ at y=220 and checks A/V duration alignment within 41 ms.',
+            desc: 'Target speech features pass through the personal ShapeNet, then sequence.py solves a global Viterbi path over the donor mouth atlas using phonetic cosine similarity, calibrated aperture and width, head pose, tooth-visibility penalties, and PCA-18 visual continuity. pauses.py then eases silent spans under -40 dBFS (>= 5 frames) toward resting closure without modifying spoken frames. Each selected patch gets a cheek-rim linear illumination match and blends through a superellipse mask. The renderer checks for zero change outside the combined lip and chin regions before encoding. Full-portrait mode composites the 720x694 crop back onto frame 250+ at y=220 and checks A/V duration alignment within 41 ms.',
             kv: [
-              ['Source files', 'engine/atlas.py, engine/sequence.py, engine/pauses.py'],
+              ['Source files', 'engine/sequence.py, engine/articulation.py, engine/pauses.py, engine/jaw.py'],
               ['Compute', 'CPU + FFmpeg (CRF 13 / 14)'],
               ['Pixel invariant', 'max_diff_outside_before_encode == 0'],
               ['Framing modes', '720x694 close-up / 720x1280 full portrait']
@@ -567,7 +567,7 @@
       },
       limits: {
         title: 'Known limits and usage boundaries',
-        l1: 'Different takes reuse the same 10 to 25 s display plate, so body motion and jaw movement outside the mouth mask come from that original shot. Each take is 1 to 14.72 s (up to 120 characters).',
+        l1: 'Each clip runs for 1 to 14.72 seconds and accepts up to 120 characters. All lines reuse the body motion recorded between 10 and 25 seconds. Choose a take with the chin clear of high collars and hands.',
         l2: 'Occluded lips, side profiles, scene cuts, and very rapid speech reduce matching quality. If the wrong voice sample or transcript is saved during setup, recreate the profile.',
         l3: 'The server binds only to 127.0.0.1. Do not expose it to a public network. Only import footage and voice recordings that belong to you or have explicit permission.',
         l4: 'Footage copies, trained parameters, and outputs are stored in <code>%LOCALAPPDATA%\\Sunny_Avatar_Studio_Community</code>. Do not share that directory, run logs, or <code>settings.json</code>.',
@@ -724,7 +724,7 @@
   function wireGitHubLinks() {
     const owner = (cfg.githubOwner || '').trim();
     const repo = (cfg.githubRepo || 'Sunny_Avatar_Studio').trim();
-    const tag = (cfg.releaseTag || 'v0.1.0-preview.4').trim();
+    const tag = (cfg.releaseTag || 'v0.1.0-preview.5').trim();
     const asset = (cfg.releaseAssetName || `${repo}-${tag}.zip`).trim();
     const branch = (cfg.defaultBranch || 'main').trim();
 
@@ -787,6 +787,10 @@
   }
 
   async function fetchStars(owner, repo) {
+    const projectPath = `/${repo}`;
+    if (location.origin !== `https://${owner.toLowerCase()}.github.io` ||
+        ![projectPath, `${projectPath}/`, `${projectPath}/index.html`].includes(location.pathname)) return;
+
     const cacheKey = `sas.stars.${owner}/${repo}`;
     const renderCount = (n) => {
       if (typeof n !== 'number' || !Number.isFinite(n)) return;

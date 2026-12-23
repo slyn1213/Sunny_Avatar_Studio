@@ -1,5 +1,6 @@
 """Loopback web application. Media is streamed only from this user's collection."""
-import argparse, json, mimetypes, os, re, sys, time, webbrowser
+import argparse, hashlib, json, mimetypes, os, re, sys, time, webbrowser
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -14,6 +15,39 @@ if __name__=='__main__':
         os.environ['SAS_EXPLICIT_HOME']=str(args.data_dir.resolve())
 import studio as db
 import setup_handoff
+
+
+@lru_cache(maxsize=4096)
+def film_digest(path,stamp):
+    return db.digest(path)
+
+
+def state_with_films():
+    state=db.state()
+    for job in state['jobs']:
+        for film in job.get('films',{}).values():
+            try:
+                path=db.folder(db.JOBS,film['id'])/'preview.mp4'
+                film['ready']=film_digest(path,db.file_stamp(path))==film.get('hash')
+            except (OSError,KeyError,TypeError,ValueError):
+                film['ready']=False
+    return state
+
+
+def registered_film_hash(film_id):
+    for path in sorted(db.JOBS.glob('*/job.json'),reverse=True):
+        try:job=db.read(path)
+        except (OSError,ValueError):continue
+        for film in job.get('films',{}).values():
+            if film.get('id')==film_id:
+                return film.get('hash')
+    return None
+
+
+def stream_stamp(fp):
+    stat=os.fstat(fp.fileno())
+    return stat.st_size,stat.st_mtime_ns,stat.st_ctime_ns
+
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self,code,body):
@@ -75,11 +109,26 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.same():return self.reply(403,{})
         path=urlsplit(self.path).path
-        if path=='/api/state':return self.reply(200,db.state())
+        if path=='/api/state':return self.reply(200,state_with_films())
         if path=='/api/setup/prompt':return self.reply(200,dict(prompt=setup_handoff.PROMPT))
         try:
-            f=self.media(path);size=f.stat().st_size
+            f=self.media(path);fp=f.open('rb')
         except (ValueError,OSError,KeyError):return self.reply(404,{})
+        with fp:
+            try:
+                stamp=stream_stamp(fp)
+                verified=None
+                if f.name in ('preview.mp4','voice.wav'):
+                    expected=(db.read(f.with_name('job.json')).get('hash') if f.name=='voice.wav'
+                              else registered_film_hash(f.parent.name))
+                    if not expected or hashlib.file_digest(fp,'sha256').hexdigest()!=expected:
+                        return self.reply(404,{})
+                    if stream_stamp(fp)!=stamp:
+                        return self.reply(404,{})
+                    verified=stamp
+            except (ValueError,OSError,KeyError):return self.reply(404,{})
+            self.stream(f,fp,stamp[0],verified)
+    def stream(self,f,fp,size,verified):
         r=self.headers.get('Range','');start,end=0,size-1
         if r:
             m=re.fullmatch('bytes=([0-9]{1,14})-([0-9]{0,14})',r)
@@ -92,12 +141,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Accept-Ranges','bytes');self.send_header('Content-Length',str(end-start+1))
         self.end_headers()
         try:
-            with f.open('rb')as fp:
-                fp.seek(start)
-                while start<=end:
-                    block=fp.read(min(256*1024,end-start+1))
-                    if not block:break
-                    self.wfile.write(block);start+=len(block)
+            fp.seek(start)
+            while start<=end:
+                block=fp.read(min(256*1024,end-start+1))
+                if not block or (verified is not None and stream_stamp(fp)!=verified):
+                    self.close_connection=True
+                    break
+                self.wfile.write(block);start+=len(block)
         except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
 if __name__=='__main__':
     url=f'http://127.0.0.1:{args.port}/'

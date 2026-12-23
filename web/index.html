@@ -67,7 +67,7 @@
 <div class="row"><label for="script">口播稿</label><button id="import" class="plain"><i data-icon="upload"></i>导入文本</button><input type="file" id="txt" accept="text/plain,.txt" hidden></div>
 <textarea id="script" maxlength="120" placeholder="写下这次想说的话…" spellcheck="false"></textarea>
 <div class="row foot"><span id="counter"></span><button id="clear" class="plain">清空</button></div>
-<div class="row soundTitle"><h2>配音</h2><button class="plain" id="reference"><i data-icon="ear"></i>听原声</button></div>
+<div class="row soundTitle"><h2>配音</h2><button class="plain" id="updateLip" hidden title="保留配音，用当前口型设置核对并更新视频">更新口型</button><button class="plain" id="reference"><i data-icon="ear"></i>听原声</button></div>
 <div class="sound"><button id="listen" aria-label="播放配音"><i data-icon="play"></i></button><canvas id="wave" width="900" height="128" aria-label="声音波形"></canvas><time id="seconds">—</time></div>
 <div class="row controls"><button id="speak"><i data-icon="wave"></i>生成配音</button><button id="render" class="primary"><i data-icon="camera"></i>生成视频</button></div>
 <div id="message" role="status"></div>

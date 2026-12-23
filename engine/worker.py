@@ -32,6 +32,9 @@ def synth(profile):
     a=np.asarray(waves[0]).reshape(-1)
     if rate!=24000 or not np.isfinite(a).all() or not len(a) or np.max(abs(a))<.005:raise ValueError('没有生成有效人声，请检查录音和逐字稿。')
     a*=min(1.,.974/np.max(abs(a)))
+    lead_ms=int(cfg.get('lead_silence_ms',100 if isinstance(cfg.get('gnm3dgs'),dict) else 0) or 0)
+    if 0<lead_ms<=500:
+        a=np.concatenate([np.zeros(int(round(rate*lead_ms/1000.0)),dtype=a.dtype),a])
     sf.write(job/'voice.wav',a,rate,subtype='PCM_16')
     record('voice.json',dict(rate=rate,samples=len(a),reference=digest(ref),script=digest(job/'script.txt'),model=Path(cfg['qwen']).name,seed=20261124))
 def model_paths(profile):

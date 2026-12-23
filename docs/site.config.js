@@ -8,8 +8,8 @@
 window.SUNNY_RELEASE_CONFIG = {
   githubOwner: 'slyn1213',
   githubRepo: 'Sunny_Avatar_Studio',
-  releaseTag: 'v0.1.0-preview.4',
-  releaseAssetName: 'Sunny_Avatar_Studio-v0.1.0-preview.4.zip',
+  releaseTag: 'v0.2.0',
+  releaseAssetName: 'Sunny_Avatar_Studio-v0.2.0.zip',
   defaultBranch: 'main',
   defaultLang: 'auto', // 'auto' | 'zh' | 'en'
   defaultTheme: 'light', // 'light' | 'dark'

@@ -966,6 +966,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stro
 
 /* Sections */
 .section {
+  scroll-margin-top: 68px;
   padding: 76px 0;
 }
 .section-alt {

@@ -75,6 +75,7 @@ textarea::placeholder,input::placeholder{color:#727279}
 .foot button{font-size:13px}
 .soundTitle{margin:21px 0 14px}
 .soundTitle h2{font-size:18px}
+@media(max-width:640px){.soundTitle .plain{min-height:44px;min-width:44px}}
 .sound{border-radius:14px;padding:15px;background:var(--fill);gap:13px}
 #listen{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--blue);box-shadow:0 1px 6px #0000000d}
 #wave{width:0;flex:1;height:44px;cursor:pointer}

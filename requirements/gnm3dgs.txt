@@ -1,0 +1,11 @@
+# Isolated GPU environment for Sunny Avatar Studio v0.2.0 GNM-Rigged 3DGS engine.
+# Install PyTorch CUDA 12.4 first:
+#   pip install torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cu124
+gsplat==1.5.3
+transformers==4.46.3
+safetensors==0.8.0
+lpips==0.1.4
+scipy>=1.11,<1.16
+opencv-python>=4.9,<5
+numpy>=1.26,<2
+Pillow>=10

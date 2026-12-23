@@ -7,7 +7,7 @@
   <meta name="description" content="用一段 45 至 90 秒的本人竖屏原声录像，在 Windows 本地制作中文口播数字人。先试听 Qwen3-TTS 克隆配音，再在 CPU 端从个人口型库局部融合嘴形，导出 MP4 和 WAV。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Sunny Avatar Studio">
-  <meta property="og:description" content="Create local Mandarin talking-head clips from one 45 to 90 second vertical recording. Offline Qwen3-TTS voice cloning and CPU mouth-only blending on Windows 11.">
+  <meta property="og:description" content="Create local Mandarin talking-head clips from one 45 to 90 second vertical recording. Offline Qwen3-TTS voice cloning and local lip and chin adjustments on CPU on Windows 11.">
   <meta property="og:image" content="https://slyn1213.github.io/Sunny_Avatar_Studio/og-preview.svg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff">
@@ -24,7 +24,7 @@
       <a class="brand" href="#top" aria-label="Sunny Avatar Studio">
         <img src="./mark.svg" alt="" width="30" height="30">
         <span class="brand-name">Sunny <b>Avatar Studio</b></span>
-        <span class="version-pill" id="releaseBadgeNav">v0.1.0-preview.4</span>
+        <span class="version-pill" id="releaseBadgeNav">v0.1.0-preview.5</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
@@ -66,7 +66,7 @@
       <div class="container">
         <div class="hero-copy">
           <div class="meta-line" id="heroMeta">
-            <span class="meta-chip" id="heroTag">v0.1.0-preview.4</span>
+            <span class="meta-chip" id="heroTag">v0.1.0-preview.5</span>
             <span class="meta-chip">MIT</span>
             <span class="meta-chip">Windows 11</span>
             <span class="meta-chip" data-i18n="hero.metaLocal">本机 127.0.0.1 离线运行</span>
@@ -77,13 +77,13 @@
           </h1>
 
           <p class="hero-sub" data-i18n="hero.subtitle">
-            Sunny Avatar Studio 把配音和口型拆开处理。显卡运行本地 Qwen3-TTS 克隆你的声音，CPU 从你本人的后段实拍里挑选连续嘴形并局部合回底片，脸颊、眼神和身体动作保持原样。先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV。
+            Sunny Avatar Studio 把配音和口型拆开处理。显卡运行本地 Qwen3-TTS 克隆你的声音，CPU 从你本人的后段实拍里挑选连续嘴形并局部合回底片，同时减轻下巴抖动，保留原来的眼神和身体动作。先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV。
           </p>
 
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" id="heroDownloadBtn" href="#setup">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-              <span id="heroDownloadLabel" data-i18n="hero.ctaDownload">下载 v0.1.0-preview.4 (.zip)</span>
+              <span id="heroDownloadLabel" data-i18n="hero.ctaDownload">下载 v0.1.0-preview.5 (.zip)</span>
             </a>
 
             <a class="btn btn-secondary btn-lg" id="heroGithubBtn" href="#setup" target="_blank" rel="noopener">
@@ -303,7 +303,7 @@
                   </div>
 
                   <div class="demo-status" id="demoStatus" role="status" aria-live="polite" data-i18n="preview.statusIdle">
-                    可切换「竖屏全景 / 半身近景」或点「显示融合区域」，查看实际构图裁切和口周遮罩位置。
+                    可切换「竖屏全景 / 半身近景」或点「显示融合区域」，查看构图和嘴唇贴片示意。下巴调整范围随实拍画面变化。
                   </div>
                 </div>
               </div>
@@ -391,7 +391,7 @@
         <div class="section-head">
           <h2 data-i18n="how.title">这个程序怎么工作</h2>
           <p data-i18n="how.subtitle">
-            在实拍中文口播场景里，整脸扩散或 GAN 方案容易把皮肤磨软，静音时也常出现露齿或脸形晃动。Sunny Avatar Studio 借鉴了华盛顿大学 AudioToObama 把「口型运动预测」与「实拍口部画面合成」分开的思路，只在嘴周局部替换，其余画面直接保留相机原帧。
+            程序先根据配音推算嘴唇的开合，再从你的录像里挑出接近的嘴形。眼神、头部动作和背景来自原镜头。
           </p>
         </div>
 
@@ -399,14 +399,14 @@
         <div class="pillars-grid">
           <article class="pillar-card">
             <div class="pillar-meta"><code>engine/sequence.py</code></div>
-            <h3 data-i18n="how.p1Title">只在嘴周超椭圆内融合</h3>
-            <p data-i18n="how.p1Desc">从你本人的后段录像切出 192×116 仿射对齐嘴形贴片，在鼻底与眼外角坐标系下做颊缘线性光照匹配，再经超椭圆羽化回贴。编码前逐帧校验遮罩外最大像素差，结果必须为 0。</p>
+            <h3 data-i18n="how.p1Title">嘴形和下巴分开处理</h3>
+            <p data-i18n="how.p1Desc">程序把 192×116 像素的嘴形贴片调到与周围肤色接近，再柔化边缘。它会跟踪下巴，减轻原声留下的抖动。跟踪不稳时，这一帧保留原来的下巴。</p>
           </article>
 
           <article class="pillar-card">
             <div class="pillar-meta"><code>engine/pauses.py</code></div>
-            <h3 data-i18n="how.p2Title">停顿闭口与防闪牙</h3>
-            <p data-i18n="how.p2Desc">维特比动态规划同时参考语音相似度、校准后的唇缝开度与头姿，并避开不合理的牙齿闪白。遇到连续 5 帧以上低于 −40 dBFS 的静音窗口，嘴唇会平滑收拢到放松闭口，区间外的发音帧不变。</p>
+            <h3 data-i18n="how.p2Title">短促闭唇和说话停顿</h3>
+            <p data-i18n="how.p2Desc">读到“杯”“拍”这类字时，程序结合声音变化和个人口型预测，优先选用录像里的闭唇画面。连续 5 帧以上低于 −40 dBFS 时，嘴形会逐渐放松。</p>
           </article>
 
           <article class="pillar-card">
@@ -635,7 +635,7 @@
             <span class="mono-pill">MIT License</span>
           </div>
           <ul class="plain-list">
-            <li data-i18n="limits.l1">不同句子会沿用同一段 10 至 25 秒底片的身体动作与底片下颌轮廓，单段限制在 1 至 14.72 秒（最多 120 字）。</li>
+            <li data-i18n="limits.l1">每段最多 120 字，时长 1 至 14.72 秒。不同句子复用第 10 至 25 秒的身体动作。高领或手挡住下巴时，建议换一段无遮挡的录像。</li>
             <li data-i18n="limits.l2">遮挡嘴部、侧脸和过快语速都会影响口型匹配。建档时选错原声或逐字稿，需要重新建人物。</li>
             <li data-i18n="limits.l3">服务只监听 127.0.0.1，请勿映射到公网。只导入本人或已取得许可的录像与声音。</li>
             <li data-i18n="limits.l4">素材副本、参数和作品存放在 <code>%LOCALAPPDATA%\Sunny_Avatar_Studio_Community</code>，不要公开该目录、运行日志或 <code>settings.json</code>。</li>
@@ -686,7 +686,7 @@
         <img src="./mark.svg" alt="" width="22" height="22">
         <span>Sunny Avatar Studio</span>
         <span class="footer-sep">·</span>
-        <span id="footerVersion">v0.1.0-preview.4</span>
+        <span id="footerVersion">v0.1.0-preview.5</span>
       </div>
       <div class="footer-links">
         <a id="footRepo" href="#setup" target="_blank" rel="noopener">GitHub</a>

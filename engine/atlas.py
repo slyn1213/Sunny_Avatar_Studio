@@ -1,7 +1,7 @@
 """Keep a single shot and work in a nose / outer-eye coordinate system."""
 from motion import *
 import cv2,subprocess as sp
-from scipy.ndimage import gaussian_filter1d
+from jaw import patch_origins
 cv2.setNumThreads(2)
 W,H=192,116
 S=200.
@@ -19,9 +19,7 @@ def map_video():
     yawpitch=-q[:,[33,263]].mean(1)
     # Track per-frame face motion, keep the mouth registered to the base of the nose.
     # Denoise only small landmark residuals to avoid adding camera motion.
-    shift=np.stack([q[:,[61,291,13,14],0].mean(1)*.66, .255+(.5*(q[:,13,1]+q[:,0,1])-.21)*.55],1)
-    shift=gaussian_filter1d(shift,1.35,axis=0)
     A=rot*(S/scale[:,None,None])
-    move=[X,Y]-(A@nose[:,:,None])[:,:,0]-S*shift
+    move=patch_origins(q)-(A@nose[:,:,None])[:,:,0]
     M=np.concatenate([A,move[:,:,None]],axis=2).astype('f')
     return q,yawpitch,M,r['valid']
