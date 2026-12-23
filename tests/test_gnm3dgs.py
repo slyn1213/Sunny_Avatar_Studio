@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from engine.gnm3dgs.seamless import pingpong_indices
+from engine.gnm3dgs.seamless import pingpong_indices, fill_solid_silhouette
 from engine.gnm3dgs.pipeline import build_parser, apply_silence_lip_closure
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -95,6 +95,19 @@ class GNM3DGSTest(unittest.TestCase):
         self.assertTrue(np.allclose(out[4], pred[4]))
         # Transition frame is smoothly interpolated between rest and pred
         self.assertTrue(0.5 < float(out[2, 0]) < 1.5)
+
+    def test_fill_solid_silhouette_has_no_xor_holes_on_overlapping_triangles(self):
+        import numpy as np
+        # Two overlapping triangles (mimicking overlapping lips/teeth/oral-cavity layers)
+        uv = np.array([
+            [10.0, 10.0], [90.0, 10.0], [50.0, 90.0],
+            [20.0, 20.0], [80.0, 20.0], [50.0, 80.0],
+        ], dtype=np.float32)
+        tris = np.array([[0, 1, 2], [3, 4, 5]], dtype=np.int64)
+        mask = fill_solid_silhouette(uv, tris, 100, 100)
+        # Interior overlap center must stay solid 255 (cv2.fillPoly would XOR it to 0!)
+        self.assertEqual(int(mask[40, 50]), 255)
+        self.assertEqual(int(mask[2, 2]), 0)
 
     def test_no_personal_paths_in_gnm3dgs_package(self):
         pkg_dir = REPO_ROOT / "engine" / "gnm3dgs"

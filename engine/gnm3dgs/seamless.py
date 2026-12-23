@@ -49,11 +49,18 @@ def project_points(verts: np.ndarray, w2c: np.ndarray, K: np.ndarray) -> np.ndar
 
 
 def fill_solid_silhouette(uv: np.ndarray, tris: np.ndarray, height: int, width: int) -> np.ndarray:
-    """Rasterize projected triangle silhouette into an (H, W) uint8 mask."""
+    """Rasterize triangles individually (avoiding fillPoly even-odd XOR holes) and fill internal gaps."""
     mask = np.zeros((height, width), dtype=np.uint8)
     pts = np.round(uv[tris]).astype(np.int32)
-    cv2.fillPoly(mask, list(pts), 255)
-    return mask
+    for tri in pts:
+        cv2.fillConvexPoly(mask, tri, 255)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k)
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    solid = np.zeros_like(mask)
+    if contours:
+        cv2.drawContours(solid, contours, -1, 255, thickness=-1)
+    return solid
 
 
 def build_seamless_comp_mask(
