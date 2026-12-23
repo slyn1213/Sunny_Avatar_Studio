@@ -16,6 +16,47 @@ from pathlib import Path
 import numpy as np
 
 
+def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -> np.ndarray:
+    """Compute exact per-frame audio RMS in dBFS without SSL lookahead leakage."""
+    from scipy.io import wavfile
+    sr, pcm = wavfile.read(str(audio_path))
+    if pcm.dtype == np.int16:
+        arr = pcm.astype(np.float32) / 32768.0
+    elif pcm.dtype == np.int32:
+        arr = pcm.astype(np.float32) / 2147483648.0
+    else:
+        arr = pcm.astype(np.float32)
+    if arr.ndim == 2:
+        arr = arr.mean(axis=1)
+    rms_db = np.full((num_frames,), -100.0, dtype=np.float32)
+    for i in range(num_frames):
+        s0 = int(round(i * sr / fps))
+        s1 = int(round((i + 1) * sr / fps))
+        seg = arr[s0:max(s0 + 1, min(len(arr), s1))]
+        if len(seg) > 0:
+            r = float(np.sqrt(np.mean(seg * seg)))
+            rms_db[i] = 20.0 * np.log10(max(r, 1e-5))
+    return rms_db
+
+
+def apply_silence_lip_closure(
+    pred_expr_182: np.ndarray,
+    rest_expr_182: np.ndarray,
+    rms_db: np.ndarray,
+    sil_db: float = -42.0,
+    voice_db: float = -32.0,
+) -> np.ndarray:
+    """Gate genuine silence frames (e.g. 100ms lead-in before plosives) to closed-lip rest pose.
+
+    Prevents bidirectional GRU lookahead from pre-opening lips during silent stop-holds
+    before sentence-initial bilabials (b/p/m) or during trailing silence.
+    """
+    # w_sil = 1.0 when rms_db <= sil_db, smoothly ramps to 0.0 at voice_db
+    t = np.clip((voice_db - rms_db) / max(voice_db - sil_db, 1e-3), 0.0, 1.0)
+    w_sil = (t * t * (3.0 - 2.0 * t)).astype(np.float32)[:, None]
+    return (pred_expr_182 * (1.0 - w_sil) + rest_expr_182[None, :] * w_sil).astype(np.float32)
+
+
 def _resolve_person_files(person_dir: Path) -> dict[str, Path]:
     base = person_dir / "model" / "gnm3dgs"
     return {
@@ -88,6 +129,15 @@ def render_avatar(
     pred_expr_182 = np.mean(preds, axis=0).astype(np.float32)
 
     base_fit = np.load(str(base_fit_path))
+    if "vertices" in base_fit:
+        v_fit = base_fit["vertices"]
+        lip_gap = np.abs(v_fit[:, 12280, 1] - v_fit[:, 12282, 1])
+        k_closed = min(5, len(lip_gap))
+        closed_idx = np.argsort(lip_gap)[:k_closed]
+        rest_expr_182 = base_fit["expression"][closed_idx, 200:382].mean(axis=0).astype(np.float32)
+        rms_db = compute_frame_rms_db(audio_path, num_frames, fps=fps)
+        pred_expr_182 = apply_silence_lip_closure(pred_expr_182, rest_expr_182, rms_db)
+
     base_plates = read_video_rgb(base_plate_path)
     base_n = min(len(base_plates), len(base_fit["expression"]))
     pidx = pingpong_indices(base_n, num_frames)

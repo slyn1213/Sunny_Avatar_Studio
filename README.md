@@ -1,6 +1,6 @@
 # Sunny Avatar Studio
 
-简体中文 · [English](README.en.md) · [项目主页](https://slyn1213.github.io/Sunny_Avatar_Studio/) · [下载 Windows v0.2.0](https://github.com/slyn1213/Sunny_Avatar_Studio/releases/download/v0.2.0/Sunny_Avatar_Studio-v0.2.0.zip)
+简体中文 · [English](README.en.md) · [项目主页](https://slyn1213.github.io/Sunny_Avatar_Studio/) · [下载 Windows v0.2.0](https://github.com/slyn1213/Sunny_Avatar_Studio/archive/refs/tags/v0.2.0.zip)
 
 用一段自己的原声录像，在 Windows 本地做一条新的中文口播。v0.2.0 新增 **GNM-Rigged 3DGS + 双编码器 Audio2GNM** 本地 3D 口型渲染引擎（嘴唇、牙齿、舌腔与下巴光影原生 3D 高斯重建，上半脸与眼镜 100% 实拍保真），同时保留轻量 CPU 口型库引擎作为兼容方案。先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV，每次改稿保留历史作品。
 

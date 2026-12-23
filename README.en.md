@@ -1,6 +1,6 @@
 # Sunny Avatar Studio
 
-[简体中文](README.md) · English · [Project page](https://slyn1213.github.io/Sunny_Avatar_Studio/?lang=en) · [Download Windows v0.2.0](https://github.com/slyn1213/Sunny_Avatar_Studio/releases/download/v0.2.0/Sunny_Avatar_Studio-v0.2.0.zip)
+[简体中文](README.md) · English · [Project page](https://slyn1213.github.io/Sunny_Avatar_Studio/?lang=en) · [Download Windows v0.2.0](https://github.com/slyn1213/Sunny_Avatar_Studio/archive/refs/tags/v0.2.0.zip)
 
 Create a new Mandarin talking-head clip locally on Windows 11 from a single vertical recording of yourself. **v0.2.0** introduces the local **GNM-Rigged 3DGS + Dual-Encoder Audio2GNM** 3D lower-face and oral-cavity rendering engine (100% real upper-face, eyes, and glasses preserved on 1080p plates) alongside the lightweight CPU mouth-atlas fallback. Audition cloned voice first, pick framing, and export MP4 and WAV.
 

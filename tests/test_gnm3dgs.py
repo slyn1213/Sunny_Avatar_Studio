@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engine.gnm3dgs.seamless import pingpong_indices
-from engine.gnm3dgs.pipeline import build_parser
+from engine.gnm3dgs.pipeline import build_parser, apply_silence_lip_closure
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -79,6 +79,22 @@ class GNM3DGSTest(unittest.TestCase):
                         patch.object(studio, "has_engine", return_value=True):
                     checks = studio.diagnostics()
                     self.assertTrue(checks["GNM-3DGS 引擎"])
+
+    def test_silence_lip_closure_closes_silent_leadin_and_preserves_speech(self):
+        import numpy as np
+        pred = np.ones((6, 182), dtype=np.float32) * 2.0
+        rest = np.zeros((182,), dtype=np.float32)
+        rms_db = np.array([-80.0, -50.0, -37.0, -20.0, -18.0, -60.0], dtype=np.float32)
+        out = apply_silence_lip_closure(pred, rest, rms_db)
+        # Silent lead-in & trailing silence snap cleanly to closed-lip rest pose
+        self.assertTrue(np.allclose(out[0], rest))
+        self.assertTrue(np.allclose(out[1], rest))
+        self.assertTrue(np.allclose(out[5], rest))
+        # Voiced speech frames remain untouched
+        self.assertTrue(np.allclose(out[3], pred[3]))
+        self.assertTrue(np.allclose(out[4], pred[4]))
+        # Transition frame is smoothly interpolated between rest and pred
+        self.assertTrue(0.5 < float(out[2, 0]) < 1.5)
 
     def test_no_personal_paths_in_gnm3dgs_package(self):
         pkg_dir = REPO_ROOT / "engine" / "gnm3dgs"

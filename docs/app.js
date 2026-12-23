@@ -724,7 +724,7 @@
   function wireGitHubLinks() {
     const owner = (cfg.githubOwner || '').trim();
     const repo = (cfg.githubRepo || 'Sunny_Avatar_Studio').trim();
-    const tag = (cfg.releaseTag || 'v0.1.0-preview.5').trim();
+    const tag = (cfg.releaseTag || 'v0.2.0').trim();
     const asset = (cfg.releaseAssetName || `${repo}-${tag}.zip`).trim();
     const branch = (cfg.defaultBranch || 'main').trim();
 
@@ -737,7 +737,7 @@
 
     if (owner) {
       const base = `https://github.com/${owner}/${repo}`;
-      const dlUrl = `${base}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset)}`;
+      const dlUrl = `${base}/archive/refs/tags/${encodeURIComponent(tag)}.zip`;
       const relUrl = `${base}/releases`;
       const licUrl = `${base}/blob/${encodeURIComponent(branch)}/LICENSE`;
       const issUrl = `${base}/issues`;
