@@ -16,10 +16,10 @@
   );
 
   const REAL_SETUP_PROMPT =
-    '请在 Windows 上帮我安装并验证 Sunny_Avatar_Studio。先在当前项目中找到 README.md、Install.cmd 和 install.py，找不到就问我解压目录。\n' +
-    '检查 Python 3.11、py 启动器、FFmpeg、ffprobe、NVIDIA 显卡和可用显存。按 README 复用已有环境，缺少依赖时用 Install.cmd 安装到独立环境，保留现有配置。\n' +
-    '检查 Qwen3-TTS 1.7B Base 和中文 wav2vec2 编码器。缺模型先说明来源、大小和位置，等我确认再下载。不要读取或上传私人素材，不改全局环境，不重启已有服务。\n' +
-    '运行 py -3.11 -B -X utf8 -m unittest discover -s tests，再用 Start.cmd 打开工作台，核对设置里的组件。告诉我哪些已可用、还缺什么、从哪里启动。';
+    '请在 Windows 安装并验证 Sunny_Avatar_Studio v0.2.0。先找 README.md、Install.cmd 和 install.py，找不到就问我解压目录。\n' +
+    '检查 Python 3.11、py、FFmpeg、ffprobe 和 NVIDIA 显存。按 README 复用配置，缺依赖用 Install.cmd 装到独立环境；如需 3DGS 引擎再运行 install.py --gnm3dgs。\n' +
+    '核对 Qwen3-TTS 1.7B Base 和中文 wav2vec2（3DGS 另核 gnm_head.npz 与 hubert-large-ll60k）。缺模型先报来源、大小和位置，等我确认再下载。不读传私人素材，不改全局环境。\n' +
+    '运行 py -3.11 -B -X utf8 -m unittest discover -s tests，再用 Start.cmd 打开工作台，核对设置里的组件。告诉我哪些可用、还缺什么、从哪里启动。';
 
   const I18N = {
     zh: {

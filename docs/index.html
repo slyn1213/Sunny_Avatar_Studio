@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sunny Avatar Studio | 本地中文口播数字人工作台</title>
-  <meta name="description" content="用一段 45 至 90 秒的本人竖屏原声录像，在 Windows 本地制作中文口播数字人。先试听 Qwen3-TTS 克隆配音，再在 CPU 端从个人口型库局部融合嘴形，导出 MP4 和 WAV。">
+  <meta name="description" content="Sunny Avatar Studio v0.2.0：用一段本人竖屏原声录像，在 Windows 本地制作中文口播数字人。新增 GNM-Rigged 3DGS + Audio2GNM 本地 3D 口型渲染引擎，同时保留轻量 CPU 口型库引擎。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Sunny Avatar Studio">
-  <meta property="og:description" content="Create local Mandarin talking-head clips from one 45 to 90 second vertical recording. Offline Qwen3-TTS voice cloning and local lip and chin adjustments on CPU on Windows 11.">
+  <meta property="og:title" content="Sunny Avatar Studio v0.2.0">
+  <meta property="og:description" content="Create local Mandarin talking-head clips on Windows 11 with Qwen3-TTS voice cloning and GNM-Rigged 3DGS + Audio2GNM 3D lower-face rendering (plus CPU fallback).">
   <meta property="og:image" content="https://slyn1213.github.io/Sunny_Avatar_Studio/og-preview.svg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff">
@@ -24,7 +24,7 @@
       <a class="brand" href="#top" aria-label="Sunny Avatar Studio">
         <img src="./mark.svg" alt="" width="30" height="30">
         <span class="brand-name">Sunny <b>Avatar Studio</b></span>
-        <span class="version-pill" id="releaseBadgeNav">v0.1.0-preview.5</span>
+        <span class="version-pill" id="releaseBadgeNav">v0.2.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
@@ -66,7 +66,8 @@
       <div class="container">
         <div class="hero-copy">
           <div class="meta-line" id="heroMeta">
-            <span class="meta-chip" id="heroTag">v0.1.0-preview.5</span>
+            <span class="meta-chip" id="heroTag">v0.2.0</span>
+            <span class="meta-chip">GNM-3DGS</span>
             <span class="meta-chip">MIT</span>
             <span class="meta-chip">Windows 11</span>
             <span class="meta-chip" data-i18n="hero.metaLocal">本机 127.0.0.1 离线运行</span>
@@ -77,13 +78,13 @@
           </h1>
 
           <p class="hero-sub" data-i18n="hero.subtitle">
-            Sunny Avatar Studio 把配音和口型拆开处理。显卡运行本地 Qwen3-TTS 克隆你的声音，CPU 从你本人的后段实拍里挑选连续嘴形并局部合回底片，同时减轻下巴抖动，保留原来的眼神和身体动作。先听配音，再选竖屏全景或半身近景，导出 MP4 和 WAV。
+            Sunny Avatar Studio v0.2.0 将配音与口型渲染解耦：本地 Qwen3-TTS 克隆原声，新增 GNM-Rigged 3DGS + 双编码器 Audio2GNM 3D 下半脸高斯渲染管线（同时保留轻量 CPU 口型库引擎），眼镜、眼神与上半脸 100% 实拍保真。先听配音，再选构图导出 MP4 和 WAV。
           </p>
 
           <div class="hero-cta">
             <a class="btn btn-primary btn-lg" id="heroDownloadBtn" href="#setup">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-              <span id="heroDownloadLabel" data-i18n="hero.ctaDownload">下载 v0.1.0-preview.5 (.zip)</span>
+              <span id="heroDownloadLabel" data-i18n="hero.ctaDownload">下载 v0.2.0 (.zip)</span>
             </a>
 
             <a class="btn btn-secondary btn-lg" id="heroGithubBtn" href="#setup" target="_blank" rel="noopener">
@@ -550,6 +551,10 @@
                 <div class="venv-badge gpu">runtime/voice · CUDA 12.4</div>
                 <p><code>torch==2.6.0</code> (cu124) · <code>torchaudio==2.6.0</code> · <code>qwen-tts==0.1.1</code> · <code>soundfile==0.14.0</code> · <code>accelerate==1.12.0</code></p>
               </div>
+              <div class="venv-row">
+                <div class="venv-badge gpu">runtime/gnm3dgs · CUDA 12.4 (v0.2.0)</div>
+                <p><code>torch==2.4.1</code> (cu124) · <code>gsplat==1.5.3</code> · <code>transformers==4.46.3</code> · <code>safetensors==0.8.0</code> · <code>lpips==0.1.4</code></p>
+              </div>
             </div>
             <p class="req-note" data-i18n="qs.venvNote">如果 <code>settings.json</code> 里已经配置了自定义 Python 路径，<code>Install.cmd</code> 会停止安装并保留原配置。</p>
           </div>
@@ -661,8 +666,9 @@
 │   ├── capture.py / audio.py  <span class="c-muted"># 25 fps FaceMesh 与中文 wav2vec2 特征</span>
 │   ├── shape.py / calibration <span class="c-muted"># 个人 ShapeNet 与分位校准</span>
 │   ├── atlas.py / sequence.py <span class="c-muted"># 192×116 口型库与维特比局部融合</span>
-│   ├── pauses.py / worker.py  <span class="c-muted"># 静音闭口与离线任务进程</span>
-├── web/                       <span class="c-muted"># 原生 HTML / CSS / JS 工作台界面</span>
+│   ├── pauses.py / worker.py  <span class="c-muted"># 静音闭口、100ms 句首静音与离线进程</span>
+│   └── gnm3dgs/               <span class="c-muted"># v0.2.0 GNM-Rigged 3DGS + Audio2GNM 3D 引擎</span>
+├── web/                       <span class="c-muted"># 原生 HTML / CSS / JS Apple 极简工作台</span>
 ├── tests/test_local.py        <span class="c-muted"># 本地路由、隔离与交接单元测试</span>
 └── docs/                      <span class="c-muted"># 本发布页（GitHub Pages 静态文件）</span></code></pre>
         </div>
@@ -686,7 +692,7 @@
         <img src="./mark.svg" alt="" width="22" height="22">
         <span>Sunny Avatar Studio</span>
         <span class="footer-sep">·</span>
-        <span id="footerVersion">v0.1.0-preview.5</span>
+        <span id="footerVersion">v0.2.0</span>
       </div>
       <div class="footer-links">
         <a id="footRepo" href="#setup" target="_blank" rel="noopener">GitHub</a>
