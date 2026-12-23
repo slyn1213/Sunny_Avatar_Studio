@@ -16,8 +16,28 @@ from pathlib import Path
 import numpy as np
 
 
-def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -> np.ndarray:
-    """Compute exact per-frame audio RMS in dBFS without SSL lookahead leakage."""
+def select_closed_rest_expr(base_fit, gnm_head_path: Path | None = None, k_closed: int = 5) -> np.ndarray:
+    """Find the person's closed-lip rest expression[200:382] from base_fit (with or without vertices)."""
+    expr_all = base_fit["expression"]
+    if "vertices" in base_fit:
+        v_fit = base_fit["vertices"]
+        lip_gap = np.abs(v_fit[:, 12280, 1] - v_fit[:, 12282, 1])
+    elif gnm_head_path is not None:
+        head = np.load(str(gnm_head_path))
+        v_tpl = head["template_vertex_positions"]
+        exp_b = head["expression_basis"]
+        tpl_gap = float(v_tpl[12280, 1] - v_tpl[12282, 1])
+        gap_basis = (exp_b[:, 12280, 1] - exp_b[:, 12282, 1]).astype(np.float32)
+        lip_gap = np.abs(tpl_gap + expr_all.astype(np.float32) @ gap_basis)
+    else:
+        raise ValueError("Need either vertices in base_fit or gnm_head_path to select closed rest pose")
+    k = min(k_closed, len(lip_gap))
+    closed_idx = np.argsort(lip_gap)[:k]
+    return expr_all[closed_idx, 200:382].mean(axis=0).astype(np.float32)
+
+
+def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -> tuple[np.ndarray, np.ndarray]:
+    """Compute exact per-frame full RMS and first-half RMS in dBFS (handles cross-frame onsets)."""
     from scipy.io import wavfile
     sr, pcm = wavfile.read(str(audio_path))
     if pcm.dtype == np.int16:
@@ -29,30 +49,41 @@ def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -
     if arr.ndim == 2:
         arr = arr.mean(axis=1)
     rms_db = np.full((num_frames,), -100.0, dtype=np.float32)
+    first_half_db = np.full((num_frames,), -100.0, dtype=np.float32)
     for i in range(num_frames):
         s0 = int(round(i * sr / fps))
         s1 = int(round((i + 1) * sr / fps))
+        sm = max(s0 + 1, (s0 + s1) // 2)
         seg = arr[s0:max(s0 + 1, min(len(arr), s1))]
+        seg_h = arr[s0:min(len(arr), sm)]
         if len(seg) > 0:
-            r = float(np.sqrt(np.mean(seg * seg)))
-            rms_db[i] = 20.0 * np.log10(max(r, 1e-5))
-    return rms_db
+            rms_db[i] = 20.0 * np.log10(max(float(np.sqrt(np.mean(seg * seg))), 1e-5))
+        if len(seg_h) > 0:
+            first_half_db[i] = 20.0 * np.log10(max(float(np.sqrt(np.mean(seg_h * seg_h))), 1e-5))
+    return rms_db, first_half_db
 
 
 def apply_silence_lip_closure(
     pred_expr_182: np.ndarray,
     rest_expr_182: np.ndarray,
     rms_db: np.ndarray,
+    first_half_db: np.ndarray | None = None,
     sil_db: float = -42.0,
     voice_db: float = -32.0,
 ) -> np.ndarray:
-    """Gate genuine silence frames (e.g. 100ms lead-in before plosives) to closed-lip rest pose.
+    """Gate genuine silence frames and late cross-frame onsets to closed-lip rest pose.
 
     Prevents bidirectional GRU lookahead from pre-opening lips during silent stop-holds
-    before sentence-initial bilabials (b/p/m) or during trailing silence.
+    before sentence-initial bilabials (b/p/m), mid-frame onset crossings, or trailing silence.
     """
-    # w_sil = 1.0 when rms_db <= sil_db, smoothly ramps to 0.0 at voice_db
-    t = np.clip((voice_db - rms_db) / max(voice_db - sil_db, 1e-3), 0.0, 1.0)
+    eff_db = rms_db.astype(np.float32).copy()
+    if first_half_db is not None:
+        # When previous frame is silent and the first half of the current frame is still silent,
+        # use the first-half level so mid-frame onsets don't pre-open lips 20ms early.
+        prev_sil = np.concatenate([[True], rms_db[:-1] <= sil_db])
+        late_onset = prev_sil & (first_half_db <= sil_db)
+        eff_db = np.where(late_onset, first_half_db, eff_db)
+    t = np.clip((voice_db - eff_db) / max(voice_db - sil_db, 1e-3), 0.0, 1.0)
     w_sil = (t * t * (3.0 - 2.0 * t)).astype(np.float32)[:, None]
     return (pred_expr_182 * (1.0 - w_sil) + rest_expr_182[None, :] * w_sil).astype(np.float32)
 
@@ -129,14 +160,9 @@ def render_avatar(
     pred_expr_182 = np.mean(preds, axis=0).astype(np.float32)
 
     base_fit = np.load(str(base_fit_path))
-    if "vertices" in base_fit:
-        v_fit = base_fit["vertices"]
-        lip_gap = np.abs(v_fit[:, 12280, 1] - v_fit[:, 12282, 1])
-        k_closed = min(5, len(lip_gap))
-        closed_idx = np.argsort(lip_gap)[:k_closed]
-        rest_expr_182 = base_fit["expression"][closed_idx, 200:382].mean(axis=0).astype(np.float32)
-        rms_db = compute_frame_rms_db(audio_path, num_frames, fps=fps)
-        pred_expr_182 = apply_silence_lip_closure(pred_expr_182, rest_expr_182, rms_db)
+    rest_expr_182 = select_closed_rest_expr(base_fit, gnm_head_path=gnm_head_path)
+    rms_db, first_half_db = compute_frame_rms_db(audio_path, num_frames, fps=fps)
+    pred_expr_182 = apply_silence_lip_closure(pred_expr_182, rest_expr_182, rms_db, first_half_db=first_half_db)
 
     base_plates = read_video_rgb(base_plate_path)
     base_n = min(len(base_plates), len(base_fit["expression"]))

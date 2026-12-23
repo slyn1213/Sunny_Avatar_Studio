@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from engine.gnm3dgs.seamless import pingpong_indices, fill_solid_silhouette
-from engine.gnm3dgs.pipeline import build_parser, apply_silence_lip_closure
+from engine.gnm3dgs.pipeline import build_parser, apply_silence_lip_closure, select_closed_rest_expr
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -95,6 +95,28 @@ class GNM3DGSTest(unittest.TestCase):
         self.assertTrue(np.allclose(out[4], pred[4]))
         # Transition frame is smoothly interpolated between rest and pred
         self.assertTrue(0.5 < float(out[2, 0]) < 1.5)
+
+        # Late cross-frame onset: frame 1 was silent, frame 2 starts silent in first half -> stays closed
+        first_half_db = np.array([-80.0, -50.0, -60.0, -20.0, -18.0, -60.0], dtype=np.float32)
+        out_onset = apply_silence_lip_closure(pred, rest, rms_db, first_half_db=first_half_db)
+        self.assertTrue(np.allclose(out_onset[2], rest))
+        self.assertTrue(np.allclose(out_onset[3], pred[3]))
+
+    def test_select_closed_rest_expr_without_precomputed_vertices(self):
+        import numpy as np
+        with tempfile.TemporaryDirectory() as tmp:
+            head_path = Path(tmp) / "gnm_head.npz"
+            v_tpl = np.zeros((12285, 3), dtype=np.float32)
+            v_tpl[12280, 1] = 0.080
+            v_tpl[12282, 1] = 0.078  # +2mm baseline
+            exp_b = np.zeros((383, 12285, 3), dtype=np.float32)
+            exp_b[200, 12280, 1] = 0.010  # expression[200] opens upper lip
+            np.savez(head_path, template_vertex_positions=v_tpl, expression_basis=exp_b)
+
+            expr = np.zeros((4, 383), dtype=np.float32)
+            expr[:, 200] = [1.0, 0.8, -0.2, 0.5]  # frame 2 has smallest |gap| = 0.0
+            rest = select_closed_rest_expr({"expression": expr}, gnm_head_path=head_path, k_closed=1)
+            self.assertAlmostEqual(float(rest[0]), -0.2, places=5)
 
     def test_fill_solid_silhouette_has_no_xor_holes_on_overlapping_triangles(self):
         import numpy as np
