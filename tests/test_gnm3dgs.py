@@ -139,6 +139,15 @@ class GNM3DGSTest(unittest.TestCase):
             for token in forbidden:
                 self.assertNotIn(token, content, f"Private token {token!r} found in {py_file.name}")
 
+    def test_scale_expression_around_rest(self):
+        import numpy as np
+        from engine.gnm3dgs.pipeline import scale_expression_around_rest
+        rest = np.ones((182,), dtype=np.float32) * 0.5
+        pred = np.stack([rest, rest + 1.0], axis=0)
+        scaled = scale_expression_around_rest(pred, rest, expr_gain=1.15)
+        self.assertTrue(np.allclose(scaled[0], rest, atol=1e-5))
+        self.assertTrue(np.allclose(scaled[1], rest + 1.15, atol=1e-5))
+
 
 if __name__ == "__main__":
     unittest.main()

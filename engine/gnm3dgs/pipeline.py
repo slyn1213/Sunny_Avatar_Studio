@@ -71,6 +71,18 @@ def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -
     return rms_db, first_half_db
 
 
+def scale_expression_around_rest(
+    pred_expr_182: np.ndarray,
+    rest_expr_182: np.ndarray,
+    expr_gain: float = 1.15,
+) -> np.ndarray:
+    """Scale active lower-face articulation around the closed-lip rest pose."""
+    gain = float(expr_gain)
+    if abs(gain - 1.0) <= 1e-4:
+        return pred_expr_182.astype(np.float32)
+    return (rest_expr_182[None, :] + (pred_expr_182 - rest_expr_182[None, :]) * gain).astype(np.float32)
+
+
 def apply_silence_lip_closure(
     pred_expr_182: np.ndarray,
     rest_expr_182: np.ndarray,
@@ -118,6 +130,7 @@ def render_avatar(
     wav2vec2_path: Path,
     crop_1080x1040: bool = False,
     fps: float = 25.0,
+    expr_gain: float = 1.15,
     step_file: Path | None = None,
 ) -> dict:
     """Drive a GNM-Rigged 3DGS avatar from any Mandarin WAV and write an H.264/AAC MP4."""
@@ -169,6 +182,7 @@ def render_avatar(
 
     base_fit = np.load(str(base_fit_path))
     rest_expr_182 = select_closed_rest_expr(base_fit, gnm_head_path=gnm_head_path)
+    pred_expr_182 = scale_expression_around_rest(pred_expr_182, rest_expr_182, expr_gain=expr_gain)
     rms_db, first_half_db = compute_frame_rms_db(audio_path, num_frames, fps=fps)
     pred_expr_182 = apply_silence_lip_closure(pred_expr_182, rest_expr_182, rms_db, first_half_db=first_half_db)
 
@@ -273,6 +287,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--wav2vec2", type=Path, help="Path to wav2vec2-chinese-base_fp16.safetensors")
     r.add_argument("--crop-1080x1040", action="store_true", help="Output clean 1080x1040 half-body framing")
     r.add_argument("--fps", type=float, default=25.0)
+    r.add_argument("--expr-gain", type=float, default=1.15, help="Lower-face articulation gain around closed rest pose")
     r.add_argument("--step-file", type=Path, help="Optional status step file")
     return ap
 
@@ -322,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
             wav2vec2_path=Path(wav2vec2),
             crop_1080x1040=args.crop_1080x1040,
             fps=args.fps,
+            expr_gain=args.expr_gain,
             step_file=args.step_file,
         )
         print(json.dumps(meta, ensure_ascii=False), flush=True)
