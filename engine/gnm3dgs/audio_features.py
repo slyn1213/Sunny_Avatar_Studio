@@ -79,6 +79,16 @@ class DualMandarinAudioEncoder:
         else:
             wav = wav[:, :target_samples]
 
+        abs_w = wav.abs()
+        active = abs_w[abs_w > 0.008]
+        if active.numel() > 1600:
+            act_rms = float(active.pow(2).mean().sqrt().item())
+            gain = min(4.0, 0.106 / max(act_rms, 1e-4))
+            peak = float(abs_w.max().item())
+            if peak * gain > 0.98:
+                gain = 0.98 / max(peak, 1e-5)
+            wav = wav * gain
+
         wav_gpu = wav.to(self.device)
         hop_frame = max(1, int(round(16000.0 / fps)))
         rms_raw = wav_gpu.pow(2).unfold(1, hop_frame, hop_frame).mean(dim=-1).sqrt()

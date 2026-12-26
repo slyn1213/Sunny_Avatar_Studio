@@ -48,6 +48,14 @@ def compute_frame_rms_db(audio_path: Path, num_frames: int, fps: float = 25.0) -
         arr = pcm.astype(np.float32)
     if arr.ndim == 2:
         arr = arr.mean(axis=1)
+    active = np.abs(arr)[np.abs(arr) > 0.008]
+    if active.size > int(sr * 0.1):
+        act_rms = float(np.sqrt(np.mean(active * active)))
+        gain = min(4.0, 0.106 / max(act_rms, 1e-4))
+        peak = float(np.max(np.abs(arr)))
+        if peak * gain > 0.98:
+            gain = 0.98 / max(peak, 1e-5)
+        arr = arr * gain
     rms_db = np.full((num_frames,), -100.0, dtype=np.float32)
     first_half_db = np.full((num_frames,), -100.0, dtype=np.float32)
     for i in range(num_frames):
